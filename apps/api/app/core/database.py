@@ -17,6 +17,7 @@ class Base(DeclarativeBase):
 
     type_annotation_map = {
         dict[str, Any]: PortableJSON,
+        list[dict[str, Any]]: PortableJSON,
         list[str]: PortableJSON,
     }
 

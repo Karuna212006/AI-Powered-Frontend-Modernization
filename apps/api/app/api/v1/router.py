@@ -8,6 +8,7 @@ from app.modules.integrations.router import webhooks_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.organizations.teams_router import router as teams_router
 from app.modules.projects.router import router as projects_router
+from app.modules.repo_intel.router import router as components_router
 from app.modules.repositories.router import router as repositories_router
 
 api_v1_router = APIRouter()
@@ -17,6 +18,7 @@ api_v1_router.include_router(teams_router)
 api_v1_router.include_router(projects_router)
 api_v1_router.include_router(github_integrations_router)
 api_v1_router.include_router(repositories_router)
+api_v1_router.include_router(components_router)
 api_v1_router.include_router(analytics_router)
 api_v1_router.include_router(audit_router)
 api_v1_router.include_router(webhooks_router)

@@ -1,7 +1,7 @@
 # Project Implementation Checklist & Workflow Monitor
 
 **Last Updated:** 2026-12-05
-**Active Phase:** Phase 2 — Completed (Ready for Phase 3)
+**Active Phase:** Phase 3 — Completed (Ready for Phase 4)
 
 Use this document to track every implemented feature, test status, architectural decision, external dependency, and known limitation. A module is marked `[x]` only after implementation, tests, and documentation are verified.
 
@@ -14,7 +14,7 @@ Use this document to track every implemented feature, test status, architectural
 | **Phase 0** | Existing Project Inspection & Planning | **Completed** | Architecture, schema, security, checklist & README |
 | **Phase 1** | Platform Foundation | **Completed** | Monorepo, FastAPI, Postgres/Alembic, Redis, Auth, Orgs/Teams/Projects/RBAC, React UI, Docker Compose |
 | **Phase 2** | GitHub Integration | **Completed** | GitHub App auth, repo listing, isolated clone & branch/commit service |
-| **Phase 3** | Repository Intelligence | Pending | Framework adapters, AST component/props/dependency discovery, Component Explorer UI |
+| **Phase 3** | Repository Intelligence | **Completed** | Framework adapters, AST component/props/dependency discovery, Component Explorer UI |
 | **Phase 4** | Requirements & Figma | Pending | Requirement understanding engine, Figma API/MCP, token extraction, impact analysis |
 | **Phase 5** | MCP & AI Agents | Pending | 6 isolated MCP modules, LiteLLM gateway, 8 typed agents, Temporal workflow |
 | **Phase 6** | Code Transformation | Pending | gVisor/Docker sandbox, `ts-morph`/`jscodeshift` transforms, frontend-only security gate |
@@ -73,8 +73,14 @@ Use this document to track every implemented feature, test status, architectural
 - [x] Repository Management frontend UI ([RepositoriesPage.tsx](apps/web/src/features/repositories/RepositoriesPage.tsx)): GitHub App status & installation connections, project repository linking, branch/commit inspection, snapshot cloning, and file explorer
 - [x] Phase 2 verification: `ruff`, `mypy`, `pytest` (6/6 passing incl. real RSA JWT + `httpx.MockTransport` + real `git` CLI clone/branch/commit/diff), and frontend `tsc`/`eslint`/`vitest` (3/3 passing)/`vite build`; live GitHub.com connectivity awaits real `GITHUB_APP_ID` + private key
 
-### Phase 3–9: Planned Modules (Pending)
-- [ ] **Phase 3:** Framework adapter interface (`ReactTypeScriptViteAdapter`), TypeScript AST parser (`ts-morph`), component/props/usage/dependency extractor, Component Explorer UI
+### Phase 3: Repository Intelligence (Completed)
+- [x] `packages/repo-analyzer`: TypeScript + `ts-morph` AST analyzer supporting named/default exports, arrow functions, function declarations, `React.FC`/`memo`/`forwardRef`, props extraction, hooks, stylesheets, test matching, CSS variable design tokens, and dependency edges
+- [x] Framework Adapter architecture ([adapter.py](apps/api/app/modules/repo_intel/adapter.py)): `FrameworkAdapter` ABC, `ReactTypeScriptViteAdapter`, `FrameworkAdapterRegistry`
+- [x] Alembic migration (`20261205_0003_phase3_repo_intel.py`) for `components`, `component_dependencies`, and `design_tokens`
+- [x] Phase 3 API (`/api/v1/components/*`, `/api/v1/components/snapshots/{id}/analyze`, `/graph`, `/tokens`)
+- [x] Component Explorer UI ([ComponentsPage.tsx](apps/web/src/features/components/ComponentsPage.tsx)): Framework stack banner, searchable component tree, props/hooks/tests/usages inspector, interactive `@xyflow/react` dependency graph, and design tokens view
+
+### Phase 4–9: Planned Modules (Pending)
 - [ ] **Phase 4:** Requirement processing agent/service, Figma OAuth/token connection, node/token extraction, impact graph analyzer
 - [ ] **Phase 5:** Controlled MCP server registry (`github`, `repo_analysis`, `figma`, `transformation`, `testing`, `review`), LiteLLM model gateway, 8 Pydantic-typed agents, Temporal workflow worker
 - [ ] **Phase 6:** Isolated Docker/gVisor sandbox runner, AST codemod transformation engine, Git diff & tree frontend-only security enforcement gate
@@ -118,3 +124,6 @@ Use this document to track every implemented feature, test status, architectural
 | 2026-12-05 | Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (2/2 tests) | `tsc`, ESLint, Vitest/RTL, and production Vite bundle all passed |
 | 2026-12-05 | Phase 2 Backend checks & tests | `ruff check . && mypy app && pytest -v` | Passed (6/6 tests) | 43 files checked; tested RS256 GitHub App JWT, `httpx.MockTransport` REST calls, real `git` clone/branch/commit/diff, path traversal rejection, HMAC webhook |
 | 2026-12-05 | Phase 2 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (3/3 tests) | Added `RepositoriesPage` Vitest coverage and built production Vite bundle |
+| 2026-12-05 | Phase 3 AST Analyzer (`packages/repo-analyzer`) | `npm test && npm run build` | Passed (1/1 suite) | Verified `ts-morph` AST parsing of React/TS components, props, hooks, styles, test files, CSS variables, and dependency edges |
+| 2026-12-05 | Phase 3 Backend checks & tests | `ruff check . && mypy app && pytest -v` | Passed (7/7 tests) | 48 files checked; end-to-end snapshot clone -> `ts-morph` analysis -> dependency graph -> tokens -> tenant isolation |
+| 2026-12-05 | Phase 3 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (4/4 tests) | Verified `ComponentsPage` Component Explorer UI and `@xyflow/react` dependency graph bundle |

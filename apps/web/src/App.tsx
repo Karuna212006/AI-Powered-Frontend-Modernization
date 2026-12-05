@@ -4,6 +4,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Toaster } from "@/components/ui/Toast";
 import { AuthPage } from "@/features/auth/AuthPage";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
+import { ComponentsPage } from "@/features/components/ComponentsPage";
 import { GovernancePage } from "@/features/governance/GovernancePage";
 import { ProjectDetailPage } from "@/features/projects/ProjectDetailPage";
 import { ProjectsPage } from "@/features/projects/ProjectsPage";
@@ -11,7 +12,7 @@ import { RepositoriesPage } from "@/features/repositories/RepositoriesPage";
 import { ModuleRoadmapPage } from "@/features/upcoming/ModuleRoadmapPage";
 import { useAuthStore } from "@/stores/authStore";
 
-const queryClient = new QueryClient({
+export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
@@ -47,21 +48,7 @@ export function AppRoutes() {
         <Route path="projects/:projectId" element={<ProjectDetailPage />} />
         <Route path="governance" element={<GovernancePage />} />
         <Route path="repositories" element={<RepositoriesPage />} />
-        <Route
-          path="components"
-          element={
-            <ModuleRoadmapPage
-              title="Component Explorer"
-              phase="Phase 3"
-              summary="Inspect AST-discovered React + TypeScript components, props interfaces, hooks, and dependency graphs."
-              requirements={[
-                "Framework adapter detection (React, TypeScript, Vite)",
-                "AST component, props, usage, and test mapping",
-                "Interactive dependency graph visualization",
-              ]}
-            />
-          }
-        />
+        <Route path="components" element={<ComponentsPage />} />
         <Route
           path="figma"
           element={

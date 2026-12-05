@@ -1,11 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import App from "@/App";
+import App, { queryClient } from "@/App";
 import { useAuthStore } from "@/stores/authStore";
 
 describe("EFTP Web Console", () => {
   beforeEach(() => {
+    queryClient.clear();
     useAuthStore.getState().clearSession();
     window.history.pushState({}, "", "/");
   });
@@ -146,6 +147,159 @@ describe("EFTP Web Console", () => {
       await screen.findByText("GitHub App credentials are not configured on this server"),
     ).toBeInTheDocument();
     expect(screen.getByText("Credentials Pending")).toBeInTheDocument();
+
+    vi.restoreAllMocks();
+  });
+
+  it("renders component explorer with AST-discovered component props and relationships", async () => {
+    useAuthStore.getState().setSession({
+      access_token: "test-access-token",
+      refresh_token: "test-refresh-token",
+      token_type: "bearer",
+      expires_in_seconds: 1800,
+      active_organization_id: "org-1",
+      user: {
+        id: "user-1",
+        email: "alice@acme.dev",
+        full_name: "Alice Architect",
+        is_active: true,
+        created_at: "2026-12-05T00:00:00Z",
+      },
+      organizations: [
+        {
+          id: "org-1",
+          name: "Acme Frontend",
+          slug: "acme-frontend-123",
+          role: "organization_owner",
+        },
+      ],
+    });
+    window.history.pushState({}, "", "/components");
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith("/repositories")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              {
+                id: "repo-1",
+                organization_id: "org-1",
+                project_id: "proj-1",
+                integration_connection_id: "conn-1",
+                provider: "github",
+                github_repo_id: 1001,
+                owner: "acme",
+                name: "web",
+                full_name: "acme/web",
+                default_branch: "main",
+                is_private: true,
+                framework_metadata: {
+                  adapter: "ReactTypeScriptViteAdapter",
+                  framework: "react",
+                  reactVersion: "^18.3.1",
+                },
+                last_synced_at: null,
+                created_at: "2026-12-05T00:00:00Z",
+                latest_snapshot: null,
+              },
+            ]),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      if (url.includes("/repositories/repo-1/snapshots")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              {
+                id: "snap-1",
+                repository_id: "repo-1",
+                commit_sha: "abc1234567",
+                branch: "main",
+                status: "ready",
+                file_count: 5,
+                error_message: null,
+                indexed_at: "2026-12-05T00:00:00Z",
+                created_at: "2026-12-05T00:00:00Z",
+              },
+            ]),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      if (url.includes("/components/comp-1")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              id: "comp-1",
+              organization_id: "org-1",
+              project_id: "proj-1",
+              snapshot_id: "snap-1",
+              name: "Sidebar",
+              file_path: "src/components/Sidebar.tsx",
+              framework: "react",
+              export_type: "named",
+              category: "component",
+              props_type_name: "SidebarProps",
+              props_schema: [{ name: "collapsed", type: "boolean", required: false }],
+              hooks: ["useState"],
+              imports: ["react"],
+              styles: [],
+              test_files: ["src/components/Sidebar.test.tsx"],
+              last_commit_sha: "abc1234567",
+              created_at: "2026-12-05T00:00:00Z",
+              dependencies: [],
+              usages: [],
+              is_shared: false,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      if (url.includes("/components?")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              items: [
+                {
+                  id: "comp-1",
+                  organization_id: "org-1",
+                  project_id: "proj-1",
+                  snapshot_id: "snap-1",
+                  name: "Sidebar",
+                  file_path: "src/components/Sidebar.tsx",
+                  framework: "react",
+                  export_type: "named",
+                  category: "component",
+                  props_type_name: "SidebarProps",
+                  props_schema: [{ name: "collapsed", type: "boolean", required: false }],
+                  hooks: ["useState"],
+                  imports: ["react"],
+                  styles: [],
+                  test_files: ["src/components/Sidebar.test.tsx"],
+                  last_commit_sha: "abc1234567",
+                  created_at: "2026-12-05T00:00:00Z",
+                },
+              ],
+              total: 1,
+              limit: 200,
+              offset: 0,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
+    });
+
+    render(<App />);
+
+    expect(await screen.findByText("Component Explorer")).toBeInTheDocument();
+    expect(await screen.findByText("ReactTypeScriptViteAdapter")).toBeInTheDocument();
+    expect(await screen.findByText("SidebarProps", { exact: false })).toBeInTheDocument();
+    expect(await screen.findByText("collapsed")).toBeInTheDocument();
+    expect(screen.getByText("useState")).toBeInTheDocument();
 
     vi.restoreAllMocks();
   });

@@ -8,6 +8,7 @@ from app.modules.audit.models import AuditLog
 from app.modules.auth.dependencies import AuthContext, get_auth_context
 from app.modules.organizations.models import OrganizationMember, Team
 from app.modules.projects.models import Project, ProjectPolicy
+from app.modules.repo_intel.models import Component
 from app.modules.repositories.models import Repository
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
@@ -90,6 +91,9 @@ def get_dashboard_summary(
         )
         or 0
     )
+    indexed_components_count = (
+        db.scalar(select(func.count()).select_from(Component).where(Component.organization_id == org_id)) or 0
+    )
 
     return DashboardSummary(
         organization_id=str(org_id),
@@ -99,7 +103,7 @@ def get_dashboard_summary(
         members_count=members_count,
         audit_events_count=audit_events_count,
         connected_repositories_count=connected_repositories_count,
-        indexed_components_count=0,
+        indexed_components_count=indexed_components_count,
         active_transformations_count=0,
         completed_transformations_count=0,
         pending_approvals_count=0,
@@ -125,8 +129,11 @@ def get_dashboard_summary(
             ModuleStatus(
                 module="AST Component Discovery & Explorer",
                 phase="Phase 3",
-                available=False,
-                detail="Scheduled for Phase 3. Requires connected repository snapshots.",
+                available=True,
+                detail=(
+                    "Operational with ReactTypeScriptViteAdapter (ts-morph AST), props/hooks extraction, "
+                    "and component dependency graph."
+                ),
             ),
             ModuleStatus(
                 module="Figma Integration & Requirement Engine",

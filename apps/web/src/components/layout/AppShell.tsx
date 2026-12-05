@@ -39,7 +39,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/projects", label: "Projects", icon: FolderKanban },
   { to: "/governance", label: "Governance", icon: ShieldCheck },
   { to: "/repositories", label: "Repositories", icon: FolderGit2 },
-  { to: "/components", label: "Components", icon: Layers, phaseBadge: "Ph 3" },
+  { to: "/components", label: "Components", icon: Layers },
   { to: "/figma", label: "Figma", icon: Palette, phaseBadge: "Ph 4" },
   { to: "/transformations", label: "Transformations", icon: Wand2, phaseBadge: "Ph 5–6" },
   { to: "/pull-requests", label: "Pull Requests", icon: GitPullRequest, phaseBadge: "Ph 8" },
@@ -255,7 +255,7 @@ export function AppShell() {
 
           <div className="flex items-center gap-2">
             <Badge tone="accent" className="font-mono">
-              Phase 2 Active
+              Phase 3 Active
             </Badge>
           </div>
         </header>

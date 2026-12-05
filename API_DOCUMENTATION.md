@@ -66,3 +66,12 @@ Interactive OpenAPI documentation is served by FastAPI at `/docs` and `/api/v1/o
 - `GET /repositories/{repo_id}/snapshots` — List snapshots for a repository
 - `GET /repositories/snapshots/{snapshot_id}/files` — Paginated extracted source file inventory
 - `GET /repositories/snapshots/{snapshot_id}/file-content` — Path-traversal-guarded file reader for snapshot workspace
+
+## Phase 3 Endpoints (`/api/v1`)
+
+### Repository Intelligence & Components (`/components`)
+- `POST /components/snapshots/{snapshot_id}/analyze` — Select framework adapter (`ReactTypeScriptViteAdapter`), execute `ts-morph` AST analysis on isolated snapshot workspace, persist components, dependency graph, and design tokens
+- `GET /components` — Paginated search/filter of discovered components scoped to authorized projects
+- `GET /components/{component_id}` — Detailed component metadata (props, hooks, styles, test files, child dependencies, parent usages, `is_shared`, `last_commit_sha`)
+- `GET /components/snapshots/{snapshot_id}/graph` — Directed component dependency graph nodes and edges
+- `GET /components/snapshots/{snapshot_id}/tokens` — Extracted CSS/theme design tokens

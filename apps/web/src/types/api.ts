@@ -239,3 +239,92 @@ export interface FileContentResponse {
   file_path: string;
   content: string;
 }
+
+export interface ComponentPropItem {
+  name: string;
+  type: string;
+  required: boolean;
+}
+
+export interface ComponentSummaryRead {
+  id: string;
+  organization_id: string;
+  project_id: string;
+  snapshot_id: string;
+  name: string;
+  file_path: string;
+  framework: string;
+  export_type: string;
+  category: string;
+  props_type_name: string | null;
+  props_schema: ComponentPropItem[];
+  hooks: string[];
+  imports: string[];
+  styles: string[];
+  test_files: string[];
+  last_commit_sha: string;
+  created_at: string;
+}
+
+export interface RelatedComponentRef {
+  id: string;
+  name: string;
+  file_path: string;
+  dependency_type: string;
+}
+
+export interface ComponentDetailRead extends ComponentSummaryRead {
+  dependencies: RelatedComponentRef[];
+  usages: RelatedComponentRef[];
+  is_shared: boolean;
+}
+
+export interface SnapshotAnalysisResponse {
+  snapshot_id: string;
+  commit_sha: string;
+  framework_metadata: {
+    adapter?: string;
+    framework?: string;
+    reactVersion?: string | null;
+    typescriptVersion?: string | null;
+    buildSystem?: string | null;
+    packageManager?: string;
+    cssFrameworks?: string[];
+    componentLibraries?: string[];
+    testingFrameworks?: string[];
+  };
+  components_count: number;
+  dependencies_count: number;
+  tokens_count: number;
+}
+
+export interface GraphNodeRead {
+  id: string;
+  name: string;
+  file_path: string;
+  category: string;
+  export_type: string;
+  consumer_count: number;
+}
+
+export interface GraphEdgeRead {
+  id: string;
+  source: string;
+  target: string;
+  dependency_type: string;
+}
+
+export interface ComponentGraphResponse {
+  snapshot_id: string;
+  nodes: GraphNodeRead[];
+  edges: GraphEdgeRead[];
+}
+
+export interface DesignTokenRead {
+  id: string;
+  snapshot_id: string;
+  token_name: string;
+  category: string;
+  value: string;
+  source_path: string;
+}
