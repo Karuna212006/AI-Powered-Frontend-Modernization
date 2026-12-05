@@ -1,0 +1,111 @@
+# Project Implementation Checklist & Workflow Monitor
+
+**Last Updated:** 2026-12-05
+**Active Phase:** Phase 1 — Completed (Ready for Phase 2)
+
+Use this document to track every implemented feature, test status, architectural decision, external dependency, and known limitation. A module is marked `[x]` only after implementation, tests, and documentation are verified.
+
+---
+
+## Phase Overview
+
+| Phase | Name | Status | Deliverable |
+| :--- | :--- | :--- | :--- |
+| **Phase 0** | Existing Project Inspection & Planning | **Completed** | Architecture, schema, security, checklist & README |
+| **Phase 1** | Platform Foundation | **Completed** | Monorepo, FastAPI, Postgres/Alembic, Redis, Auth, Orgs/Teams/Projects/RBAC, React UI, Docker Compose |
+| **Phase 2** | GitHub Integration | Pending | GitHub App auth, repo listing, isolated clone & branch/commit service |
+| **Phase 3** | Repository Intelligence | Pending | Framework adapters, AST component/props/dependency discovery, Component Explorer UI |
+| **Phase 4** | Requirements & Figma | Pending | Requirement understanding engine, Figma API/MCP, token extraction, impact analysis |
+| **Phase 5** | MCP & AI Agents | Pending | 6 isolated MCP modules, LiteLLM gateway, 8 typed agents, Temporal workflow |
+| **Phase 6** | Code Transformation | Pending | gVisor/Docker sandbox, `ts-morph`/`jscodeshift` transforms, frontend-only security gate |
+| **Phase 7** | Testing & Visual Validation | Pending | Typecheck/lint/build/unit/Playwright/Storybook/a11y + responsive screenshot comparison |
+| **Phase 8** | PR & Human Review | Pending | Branch/commit/PR generation, SHA-bound approval gate, feedback cycles |
+| **Phase 9** | Enterprise Hardening | Pending | Postgres RLS, OTel/Prometheus/Grafana/Langfuse, cost/token budgets, load tests |
+
+---
+
+## Detailed Module Checklist
+
+### Phase 0: Inspection & Documentation
+- [x] Inspect workspace directory (verified empty workspace) and local toolchain (`git`, `node`, `npm`, `python`, `uv`, `docker`)
+- [x] Create `README.md` with platform overview, workflow diagram, and run instructions
+- [x] Create `PROJECT_CHECKLIST.md` (this tracker)
+- [x] Create `ARCHITECTURE.md` defining control plane vs execution plane, module boundaries, and framework adapters
+- [x] Create `DATABASE_SCHEMA.md` covering all normalized UUID tables
+- [x] Create `SECURITY.md` covering tenant isolation, GitHub App key isolation, sandbox, and frontend-only path enforcement
+- [x] Create `DEVELOPMENT_GUIDE.md`, `.env.example`, and `.gitignore`
+
+### Phase 1: Foundation
+- [x] Monorepo directory layout (`apps/api`, `apps/web`, `packages/`)
+- [x] `docker-compose.yml` (PostgreSQL 16, Redis 7, MinIO, API, Web) — validated via `docker compose config -q`
+- [x] Backend core (`apps/api`):
+  - [x] Pydantic Settings configuration & structured JSON logging with Request ID correlation
+  - [x] SQLAlchemy 2.0 base models with UUID primary keys, timestamps, soft-delete mixin
+  - [x] Alembic setup + initial migration (`20261205_0001_phase1_foundation.py`) covering core Phase 1 identity/org/project/policy/audit tables
+  - [x] Redis integration (rate limiting, token revocation/session cache) with graceful in-memory fallback when Redis is offline
+  - [x] Password hashing (`argon2-cffi`) & JWT access/refresh session management
+  - [x] Auth API (`/api/v1/auth`: register, login, refresh, logout, me, switch-organization)
+  - [x] Organizations & Teams API (`/api/v1/organizations`, `/api/v1/teams`)
+  - [x] Projects & Members API (`/api/v1/projects`, server-side tenant & RBAC guards, project policies)
+  - [x] Dashboard summary & Audit Logs API (`/api/v1/analytics/dashboard`, `/api/v1/audit-logs`) — returning real DB counts, zero hardcoded fake stats
+  - [x] Health & readiness endpoints (`/health`, `/ready`)
+- [x] Frontend core (`apps/web`):
+  - [x] Vite + React + TypeScript + Tailwind CSS + accessible UI component primitives (`Button`, `Card`, `Badge`, `ModalDialog`, `Toast`, `Skeleton`, `EmptyState`, `ErrorState`, `ConfirmDialog`)
+  - [x] Auth screens (Login, Register, Organization switcher, Session guard)
+  - [x] App shell (Collapsible sidebar, responsive mobile `<dialog>` drawer, organization switcher, user menu)
+  - [x] Dashboard view (Real metrics from `/api/v1/analytics/dashboard`, honest module availability states)
+  - [x] Projects view (Create project, configure & confirm frontend-only path policies, manage user/team members)
+  - [x] Governance view (Team management, role assignments, audit log viewer)
+  - [x] Honest availability pages for Phase 2–8 screens (Repositories, Components, Figma, Transformations, Pull Requests)
+- [x] Verification:
+  - [x] Backend Pytest suite passing (`4 passed` — Alembic upgrade/downgrade, auth lifecycle, multi-tenant isolation, RBAC & policy invariants, audit logs)
+  - [x] Backend `ruff check .` & `mypy app` passing (`0` errors across 33 source files)
+  - [x] Frontend Vitest + RTL tests passing (`2 passed`)
+  - [x] Frontend `tsc -b --noEmit` + `eslint .` + production `vite build` passing
+  - [x] Live FastAPI HTTP smoke test verified (`/health`, `/ready`, `/api/v1/auth/register`, `/api/v1/analytics/dashboard`)
+- [x] Additional Phase 0/1 docs created: `API_DOCUMENTATION.md`, `DEPLOYMENT_GUIDE.md`, `MCP_TOOLS.md`, `.github/workflows/ci.yml`
+
+### Phase 2–9: Planned Modules (Pending)
+- [ ] **Phase 2:** GitHub App JWT/installation token service, repository listing, branch/commit metadata, isolated workspace cloning
+- [ ] **Phase 3:** Framework adapter interface (`ReactTypeScriptViteAdapter`), TypeScript AST parser (`ts-morph`), component/props/usage/dependency extractor, Component Explorer UI
+- [ ] **Phase 4:** Requirement processing agent/service, Figma OAuth/token connection, node/token extraction, impact graph analyzer
+- [ ] **Phase 5:** Controlled MCP server registry (`github`, `repo_analysis`, `figma`, `transformation`, `testing`, `review`), LiteLLM model gateway, 8 Pydantic-typed agents, Temporal workflow worker
+- [ ] **Phase 6:** Isolated Docker/gVisor sandbox runner, AST codemod transformation engine, Git diff & tree frontend-only security enforcement gate
+- [ ] **Phase 7:** Sandbox test runner (`tsc`, ESLint, build, Vitest, Playwright, Storybook, Axe), visual screenshot capture & pixel/layout diff engine, Monaco diff & visual comparison UI
+- [ ] **Phase 8:** GitHub branch/commit/PR creation service, SHA-bound approval workflow, change-request feedback loop (Cycles 1–3)
+- [ ] **Phase 9:** PostgreSQL Row-Level Security policies, Prometheus/Grafana dashboards, OpenTelemetry & Langfuse instrumentation, cost/token budget enforcement, CI/CD GitHub Actions workflows
+
+---
+
+## Architectural Decisions Log
+
+| ID | Decision | Rationale | Alternatives Considered | Limitations / Trade-offs |
+| :--- | :--- | :--- | :--- | :--- |
+| **ADR-001** | Modular monolith control plane (`apps/api`) + isolated execution workers | Avoids premature microservice complexity while maintaining strict domain boundaries and independent scaling/isolation for untrusted sandboxes. | Polyglot microservices per domain | Requires disciplined module import boundaries enforced in CI/tests. |
+| **ADR-002** | Framework Adapter abstraction (`ReactTypeScriptViteAdapter` first) | Enables future Next.js, Vue, and Angular support without coupling core workflows or UI to React-specific AST details. | Hardcoded React/Vite logic across services | Initial adapter supports React + TypeScript + Vite only. |
+| **ADR-003** | PostgreSQL UUID PKs + JSONB metadata + S3/MinIO for blobs | Keeps relational integrity and fast multi-tenant indexing in Postgres while storing diffs, logs, and screenshots efficiently in object storage. | Storing diffs/screenshots directly in Postgres | Requires MinIO/S3 availability for artifact uploads (Phase 2+). |
+| **ADR-004** | Local SQLite test/dev fallback alongside primary PostgreSQL driver | Docker Desktop daemon is stopped in the current host environment; supporting `DATABASE_URL` for both Postgres (prod/Docker) and SQLite (isolated pytest/local smoke) enables continuous verification without weakening Postgres migrations. | Requiring live Postgres daemon for every unit test | Postgres-specific RLS policies (Phase 9) must be verified against a live PostgreSQL instance. |
+
+---
+
+## Known Issues & External Dependencies
+
+- **Docker Daemon Offline:** Local `com.docker.service` on the Windows host is currently `Stopped`. Docker Compose manifests will be authored and validated syntactically, while live container startup awaits Docker Desktop being started by the host user.
+- **External Credentials Pending (Future Phases):**
+  - GitHub App ID, Private Key, and Webhook Secret (Phase 2)
+  - Figma OAuth Client / Personal Token for authorized API access (Phase 4)
+  - LLM Provider API Keys or local Ollama/vLLM endpoint for LiteLLM (Phase 5)
+  - Temporal Server & MinIO credentials (Phase 5–7)
+
+---
+
+## Test Results Ledger
+
+| Date | Scope | Command | Result | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| 2026-12-05 | Environment check | `git/node/npm/python/uv/docker --version` | Passed (Docker daemon stopped) | Node v24.19.0, Python 3.14.7, uv 0.13.6 |
+| 2026-12-05 | Compose manifest | `docker compose config -q` | Passed | Validated PostgreSQL, Redis, MinIO, API, Web service definitions |
+| 2026-12-05 | Backend lint & types | `ruff check .` & `mypy app` | Passed | 0 lint issues; 0 mypy errors across 33 source files |
+| 2026-12-05 | Backend tests | `pytest -v` | Passed (4/4) | Covered Alembic upgrade/downgrade, auth/JWT rotation, RBAC, tenant isolation, policies, audit logs |
+| 2026-12-05 | Live API smoke test | `uvicorn app.main:app --port 8009` + REST calls | Passed | Verified `/health`, `/ready` (`DB=ok`, `REDIS=degraded_in_memory`), registration, and dashboard query |
+| 2026-12-05 | Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (2/2 tests) | `tsc`, ESLint, Vitest/RTL, and production Vite bundle all passed |

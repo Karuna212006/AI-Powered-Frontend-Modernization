@@ -1,0 +1,138 @@
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.modules.audit.models import AuditLog
+from app.modules.auth.dependencies import AuthContext, get_auth_context
+from app.modules.organizations.models import OrganizationMember, Team
+from app.modules.projects.models import Project, ProjectPolicy
+
+router = APIRouter(prefix="/analytics", tags=["analytics"])
+
+
+class ModuleStatus(BaseModel):
+    module: str
+    phase: str
+    available: bool
+    detail: str
+
+
+class DashboardSummary(BaseModel):
+    organization_id: str
+    projects_count: int
+    policies_confirmed_count: int
+    teams_count: int
+    members_count: int
+    audit_events_count: int
+    connected_repositories_count: int
+    indexed_components_count: int
+    active_transformations_count: int
+    completed_transformations_count: int
+    pending_approvals_count: int
+    test_success_rate: float | None
+    avg_transformation_duration_seconds: float | None
+    model_cost_usd: float | None
+    module_statuses: list[ModuleStatus]
+
+
+@router.get("/dashboard", response_model=DashboardSummary)
+def get_dashboard_summary(
+    ctx: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+) -> DashboardSummary:
+    """Return real organization-scoped counts and honest module availability statuses."""
+    org_id = ctx.organization_id
+
+    projects_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(Project)
+            .where(Project.organization_id == org_id, Project.deleted_at.is_(None))
+        )
+        or 0
+    )
+    policies_confirmed_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(ProjectPolicy)
+            .join(Project, Project.id == ProjectPolicy.project_id)
+            .where(
+                Project.organization_id == org_id,
+                Project.deleted_at.is_(None),
+                ProjectPolicy.confirmed_at.is_not(None),
+            )
+        )
+        or 0
+    )
+    teams_count = (
+        db.scalar(
+            select(func.count()).select_from(Team).where(Team.organization_id == org_id, Team.deleted_at.is_(None))
+        )
+        or 0
+    )
+    members_count = (
+        db.scalar(
+            select(func.count()).select_from(OrganizationMember).where(OrganizationMember.organization_id == org_id)
+        )
+        or 0
+    )
+    audit_events_count = (
+        db.scalar(select(func.count()).select_from(AuditLog).where(AuditLog.organization_id == org_id)) or 0
+    )
+
+    return DashboardSummary(
+        organization_id=str(org_id),
+        projects_count=projects_count,
+        policies_confirmed_count=policies_confirmed_count,
+        teams_count=teams_count,
+        members_count=members_count,
+        audit_events_count=audit_events_count,
+        connected_repositories_count=0,
+        indexed_components_count=0,
+        active_transformations_count=0,
+        completed_transformations_count=0,
+        pending_approvals_count=0,
+        test_success_rate=None,
+        avg_transformation_duration_seconds=None,
+        model_cost_usd=None,
+        module_statuses=[
+            ModuleStatus(
+                module="Identity, Orgs, Projects & Policy Engine",
+                phase="Phase 1",
+                available=True,
+                detail="Operational with RBAC, JWT sessions, and immutable audit logs.",
+            ),
+            ModuleStatus(
+                module="GitHub App & Repository Ingestion",
+                phase="Phase 2",
+                available=False,
+                detail="Scheduled for Phase 2. GitHub App credentials not yet configured.",
+            ),
+            ModuleStatus(
+                module="AST Component Discovery & Explorer",
+                phase="Phase 3",
+                available=False,
+                detail="Scheduled for Phase 3. Requires connected repository snapshots.",
+            ),
+            ModuleStatus(
+                module="Figma Integration & Requirement Engine",
+                phase="Phase 4",
+                available=False,
+                detail="Scheduled for Phase 4.",
+            ),
+            ModuleStatus(
+                module="AI Agents, MCP Gateway & Temporal Workflows",
+                phase="Phase 5–6",
+                available=False,
+                detail="Scheduled for Phases 5–6.",
+            ),
+            ModuleStatus(
+                module="Testing, Visual Diff & Human PR Approval",
+                phase="Phase 7–8",
+                available=False,
+                detail="Scheduled for Phases 7–8.",
+            ),
+        ],
+    )
