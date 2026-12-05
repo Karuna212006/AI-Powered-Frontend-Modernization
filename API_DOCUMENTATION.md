@@ -45,3 +45,24 @@ Interactive OpenAPI documentation is served by FastAPI at `/docs` and `/api/v1/o
 ### Analytics & Audit Logs
 - `GET /analytics/dashboard` — Real organization-scoped counts and module availability flags
 - `GET /audit-logs` — Paginated organization-scoped audit log entries (`reviewer`+)
+
+## Phase 2 Endpoints (`/api/v1`)
+
+### GitHub App Integrations & Webhooks (`/integrations/github`, `/webhooks`)
+- `GET /integrations/github/status` — Configuration status of GitHub App credentials and webhook secret
+- `GET /integrations/github/connections` — List organization GitHub App installation connections
+- `POST /integrations/github/connections` — Verify and connect a GitHub App `installation_id` (`organization_admin`+)
+- `GET /integrations/github/connections/{connection_id}/repositories` — List accessible repositories for installation
+- `DELETE /integrations/github/connections/{connection_id}` — Disconnect installation (`organization_admin`+)
+- `POST /webhooks/github` — HMAC-SHA256 signed webhook receiver (`installation` suspend/unsuspend/delete)
+
+### Repositories & Isolated Snapshots (`/repositories`)
+- `GET /repositories` — List repositories linked to authorized projects in active organization
+- `POST /repositories` — Link GitHub repository to an authorized project (`project_admin`+)
+- `GET /repositories/{repo_id}` — Repository metadata and latest snapshot
+- `GET /repositories/{repo_id}/branches` — Live branches from GitHub API
+- `GET /repositories/{repo_id}/commits` — Live commits for a branch from GitHub API
+- `POST /repositories/{repo_id}/snapshots` — Clone repository branch into isolated workspace, extract tracked files, record exact `commit_sha`
+- `GET /repositories/{repo_id}/snapshots` — List snapshots for a repository
+- `GET /repositories/snapshots/{snapshot_id}/files` — Paginated extracted source file inventory
+- `GET /repositories/snapshots/{snapshot_id}/file-content` — Path-traversal-guarded file reader for snapshot workspace

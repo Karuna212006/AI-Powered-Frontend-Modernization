@@ -1,7 +1,7 @@
 # Project Implementation Checklist & Workflow Monitor
 
 **Last Updated:** 2026-12-05
-**Active Phase:** Phase 1 — Completed (Ready for Phase 2)
+**Active Phase:** Phase 2 — Completed (Ready for Phase 3)
 
 Use this document to track every implemented feature, test status, architectural decision, external dependency, and known limitation. A module is marked `[x]` only after implementation, tests, and documentation are verified.
 
@@ -13,7 +13,7 @@ Use this document to track every implemented feature, test status, architectural
 | :--- | :--- | :--- | :--- |
 | **Phase 0** | Existing Project Inspection & Planning | **Completed** | Architecture, schema, security, checklist & README |
 | **Phase 1** | Platform Foundation | **Completed** | Monorepo, FastAPI, Postgres/Alembic, Redis, Auth, Orgs/Teams/Projects/RBAC, React UI, Docker Compose |
-| **Phase 2** | GitHub Integration | Pending | GitHub App auth, repo listing, isolated clone & branch/commit service |
+| **Phase 2** | GitHub Integration | **Completed** | GitHub App auth, repo listing, isolated clone & branch/commit service |
 | **Phase 3** | Repository Intelligence | Pending | Framework adapters, AST component/props/dependency discovery, Component Explorer UI |
 | **Phase 4** | Requirements & Figma | Pending | Requirement understanding engine, Figma API/MCP, token extraction, impact analysis |
 | **Phase 5** | MCP & AI Agents | Pending | 6 isolated MCP modules, LiteLLM gateway, 8 typed agents, Temporal workflow |
@@ -65,8 +65,15 @@ Use this document to track every implemented feature, test status, architectural
   - [x] Live FastAPI HTTP smoke test verified (`/health`, `/ready`, `/api/v1/auth/register`, `/api/v1/analytics/dashboard`)
 - [x] Additional Phase 0/1 docs created: `API_DOCUMENTATION.md`, `DEPLOYMENT_GUIDE.md`, `MCP_TOOLS.md`, `.github/workflows/ci.yml`
 
-### Phase 2–9: Planned Modules (Pending)
-- [ ] **Phase 2:** GitHub App JWT/installation token service, repository listing, branch/commit metadata, isolated workspace cloning
+### Phase 2: GitHub Integration (Completed)
+- [x] Alembic migration (`20261205_0002_phase2_github.py`) for `integration_connections`, `repositories`, `repository_snapshots`, `repository_files`
+- [x] `GitHubAppService` ([github_client.py](apps/api/app/modules/integrations/github_client.py)): RS256 App JWT signing, in-memory installation token caching, REST client (`httpx`), HMAC-SHA256 webhook verification
+- [x] `WorkspaceService` ([workspace_service.py](apps/api/app/modules/repositories/workspace_service.py)): Ephemeral `http.extraheader` cloning without storing tokens in `.git/config` or DB, commit SHA recording, branch creation, commit/diff helpers, path-traversal-guarded file reader
+- [x] Phase 2 API endpoints (`/api/v1/integrations/github/*`, `/api/v1/repositories/*`, `/api/v1/webhooks/github`)
+- [x] Repository Management frontend UI ([RepositoriesPage.tsx](apps/web/src/features/repositories/RepositoriesPage.tsx)): GitHub App status & installation connections, project repository linking, branch/commit inspection, snapshot cloning, and file explorer
+- [x] Phase 2 verification: `ruff`, `mypy`, `pytest` (6/6 passing incl. real RSA JWT + `httpx.MockTransport` + real `git` CLI clone/branch/commit/diff), and frontend `tsc`/`eslint`/`vitest` (3/3 passing)/`vite build`; live GitHub.com connectivity awaits real `GITHUB_APP_ID` + private key
+
+### Phase 3–9: Planned Modules (Pending)
 - [ ] **Phase 3:** Framework adapter interface (`ReactTypeScriptViteAdapter`), TypeScript AST parser (`ts-morph`), component/props/usage/dependency extractor, Component Explorer UI
 - [ ] **Phase 4:** Requirement processing agent/service, Figma OAuth/token connection, node/token extraction, impact graph analyzer
 - [ ] **Phase 5:** Controlled MCP server registry (`github`, `repo_analysis`, `figma`, `transformation`, `testing`, `review`), LiteLLM model gateway, 8 Pydantic-typed agents, Temporal workflow worker
@@ -109,3 +116,5 @@ Use this document to track every implemented feature, test status, architectural
 | 2026-12-05 | Backend tests | `pytest -v` | Passed (4/4) | Covered Alembic upgrade/downgrade, auth/JWT rotation, RBAC, tenant isolation, policies, audit logs |
 | 2026-12-05 | Live API smoke test | `uvicorn app.main:app --port 8009` + REST calls | Passed | Verified `/health`, `/ready` (`DB=ok`, `REDIS=degraded_in_memory`), registration, and dashboard query |
 | 2026-12-05 | Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (2/2 tests) | `tsc`, ESLint, Vitest/RTL, and production Vite bundle all passed |
+| 2026-12-05 | Phase 2 Backend checks & tests | `ruff check . && mypy app && pytest -v` | Passed (6/6 tests) | 43 files checked; tested RS256 GitHub App JWT, `httpx.MockTransport` REST calls, real `git` clone/branch/commit/diff, path traversal rejection, HMAC webhook |
+| 2026-12-05 | Phase 2 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (3/3 tests) | Added `RepositoriesPage` Vitest coverage and built production Vite bundle |

@@ -150,3 +150,92 @@ export interface PaginatedResponse<T> {
   limit: number;
   offset: number;
 }
+
+export interface GitHubStatusResponse {
+  configured: boolean;
+  has_app_id: boolean;
+  has_private_key: boolean;
+  has_webhook_secret: boolean;
+  api_base_url: string;
+}
+
+export interface IntegrationConnectionRead {
+  id: string;
+  organization_id: string;
+  provider: string;
+  installation_id: number;
+  account_login: string;
+  account_type: string;
+  status: string;
+  metadata_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface GitHubRemoteRepositoryRead {
+  github_repo_id: number;
+  owner: string;
+  name: string;
+  full_name: string;
+  default_branch: string;
+  clone_url: string;
+  is_private: boolean;
+  description: string | null;
+}
+
+export interface RepositorySnapshotRead {
+  id: string;
+  repository_id: string;
+  commit_sha: string;
+  branch: string;
+  status: string;
+  file_count: number;
+  error_message: string | null;
+  indexed_at: string | null;
+  created_at: string;
+}
+
+export interface RepositoryRead {
+  id: string;
+  organization_id: string;
+  project_id: string;
+  integration_connection_id: string | null;
+  provider: string;
+  github_repo_id: number;
+  owner: string;
+  name: string;
+  full_name: string;
+  default_branch: string;
+  is_private: boolean;
+  framework_metadata: Record<string, unknown>;
+  last_synced_at: string | null;
+  created_at: string;
+  latest_snapshot: RepositorySnapshotRead | null;
+}
+
+export interface BranchRead {
+  name: string;
+  commit_sha: string;
+  protected: boolean;
+}
+
+export interface CommitRead {
+  sha: string;
+  message: string;
+  author_name: string;
+  authored_at: string | null;
+}
+
+export interface RepositoryFileRead {
+  id: string;
+  snapshot_id: string;
+  file_path: string;
+  language: string | null;
+  sha256: string;
+  byte_size: number;
+}
+
+export interface FileContentResponse {
+  snapshot_id: string;
+  file_path: string;
+  content: string;
+}

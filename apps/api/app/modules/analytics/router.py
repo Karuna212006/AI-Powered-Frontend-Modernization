@@ -8,6 +8,7 @@ from app.modules.audit.models import AuditLog
 from app.modules.auth.dependencies import AuthContext, get_auth_context
 from app.modules.organizations.models import OrganizationMember, Team
 from app.modules.projects.models import Project, ProjectPolicy
+from app.modules.repositories.models import Repository
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
@@ -81,6 +82,14 @@ def get_dashboard_summary(
     audit_events_count = (
         db.scalar(select(func.count()).select_from(AuditLog).where(AuditLog.organization_id == org_id)) or 0
     )
+    connected_repositories_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(Repository)
+            .where(Repository.organization_id == org_id, Repository.deleted_at.is_(None))
+        )
+        or 0
+    )
 
     return DashboardSummary(
         organization_id=str(org_id),
@@ -89,7 +98,7 @@ def get_dashboard_summary(
         teams_count=teams_count,
         members_count=members_count,
         audit_events_count=audit_events_count,
-        connected_repositories_count=0,
+        connected_repositories_count=connected_repositories_count,
         indexed_components_count=0,
         active_transformations_count=0,
         completed_transformations_count=0,
@@ -107,8 +116,11 @@ def get_dashboard_summary(
             ModuleStatus(
                 module="GitHub App & Repository Ingestion",
                 phase="Phase 2",
-                available=False,
-                detail="Scheduled for Phase 2. GitHub App credentials not yet configured.",
+                available=True,
+                detail=(
+                    "Operational with GitHub App JWT/installation tokens, branch/commit inspection, "
+                    "and isolated snapshot cloning."
+                ),
             ),
             ModuleStatus(
                 module="AST Component Discovery & Explorer",

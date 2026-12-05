@@ -26,6 +26,10 @@ coverage/
 *.pem
 *.key
 
+# Runtime workspaces
+apps/api/data/
+data/workspaces/
+
 # IDE & OS
 .DS_Store
 Thumbs.db

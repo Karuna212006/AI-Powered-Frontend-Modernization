@@ -30,6 +30,14 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     rate_limit_requests_per_minute: int = 120
 
+    # GitHub App & Isolated Workspaces (Phase 2)
+    github_app_id: str | None = None
+    github_app_private_key_path: str | None = None
+    github_app_private_key: str | None = None
+    github_webhook_secret: str | None = None
+    github_api_base_url: str = "https://api.github.com"
+    workspace_root: str = "./data/workspaces"
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: str | list[str]) -> list[str]:

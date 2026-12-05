@@ -84,4 +84,69 @@ describe("EFTP Web Console", () => {
 
     vi.restoreAllMocks();
   });
+
+  it("renders repository management and shows GitHub App credentials status", async () => {
+    useAuthStore.getState().setSession({
+      access_token: "test-access-token",
+      refresh_token: "test-refresh-token",
+      token_type: "bearer",
+      expires_in_seconds: 1800,
+      active_organization_id: "org-1",
+      user: {
+        id: "user-1",
+        email: "alice@acme.dev",
+        full_name: "Alice Architect",
+        is_active: true,
+        created_at: "2026-12-05T00:00:00Z",
+      },
+      organizations: [
+        {
+          id: "org-1",
+          name: "Acme Frontend",
+          slug: "acme-frontend-123",
+          role: "organization_owner",
+        },
+      ],
+    });
+    window.history.pushState({}, "", "/repositories");
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/integrations/github/status")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              configured: false,
+              has_app_id: false,
+              has_private_key: false,
+              has_webhook_secret: false,
+              api_base_url: "https://api.github.com",
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      if (url.includes("/projects")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ items: [], total: 0, limit: 50, offset: 0 }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify([]), { status: 200, headers: { "Content-Type": "application/json" } }),
+      );
+    });
+
+    render(<App />);
+
+    expect(await screen.findByText("Repository Management")).toBeInTheDocument();
+    expect(
+      await screen.findByText("GitHub App credentials are not configured on this server"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Credentials Pending")).toBeInTheDocument();
+
+    vi.restoreAllMocks();
+  });
 });

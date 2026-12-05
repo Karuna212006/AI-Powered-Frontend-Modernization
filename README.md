@@ -176,8 +176,9 @@ cd apps/web && npm run typecheck && npm run lint && npm test && npm run build
 ## 7. Roadmap Summary
 
 - **Phase 0:** Workspace inspection, architecture, schema, security, and checklist documentation *(Completed)*
-- **Phase 1:** Monorepo, FastAPI + PostgreSQL/Alembic + Redis, Auth/JWT, Orgs/Teams/Projects/RBAC, React SaaS Shell, Docker Compose *(In Progress)*
-- **Phase 2:** GitHub App integration, repo listing, secure cloning, branches, isolated workspaces
+- **Phase 1:** Monorepo, FastAPI + PostgreSQL/Alembic + Redis, Auth/JWT, Orgs/Teams/Projects/RBAC, React SaaS Shell, Docker Compose *(Completed)*
+- **Phase 2:** GitHub App integration, repo listing, secure cloning, branches, isolated workspaces *(Completed)*
+- **Phase 3:** Repository intelligence engine (AST React/TS discovery, props, dependency graph, component explorer) *(Next)*
 - **Phase 3:** Repository intelligence engine (AST React/TS discovery, props, dependency graph, component explorer)
 - **Phase 4:** Requirement understanding engine, Figma OAuth/MCP extraction, design tokens, impact analysis
 - **Phase 5:** Controlled MCP gateway, LiteLLM gateway, 8 specialized Pydantic agents, Temporal workflows

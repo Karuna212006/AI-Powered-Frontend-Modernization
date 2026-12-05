@@ -7,6 +7,7 @@ import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { GovernancePage } from "@/features/governance/GovernancePage";
 import { ProjectDetailPage } from "@/features/projects/ProjectDetailPage";
 import { ProjectsPage } from "@/features/projects/ProjectsPage";
+import { RepositoriesPage } from "@/features/repositories/RepositoriesPage";
 import { ModuleRoadmapPage } from "@/features/upcoming/ModuleRoadmapPage";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -45,21 +46,7 @@ export function AppRoutes() {
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectDetailPage />} />
         <Route path="governance" element={<GovernancePage />} />
-        <Route
-          path="repositories"
-          element={
-            <ModuleRoadmapPage
-              title="Repository Management"
-              phase="Phase 2"
-              summary="Connect GitHub App installations, scan accessible repositories, and manage isolated workspace snapshots."
-              requirements={[
-                "GitHub App authentication with short-lived installation tokens",
-                "Default branch, commit SHA, and branch metadata retrieval",
-                "Ephemeral isolated repository cloning",
-              ]}
-            />
-          }
-        />
+        <Route path="repositories" element={<RepositoriesPage />} />
         <Route
           path="components"
           element={
