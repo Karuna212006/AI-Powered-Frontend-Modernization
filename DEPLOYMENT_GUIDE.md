@@ -19,7 +19,7 @@ The `api` service runs `alembic upgrade head` automatically before starting `uvi
 - **Liveness:** `GET /health` → `{"status": "ok", "service": "eftp-api"}`
 - **Readiness:** `GET /ready` → reports live `database` (`ok` / `unavailable`) and `redis` (`ok` / `degraded_in_memory`) state.
 
-## 4. Planned Production Hardening (Phases 5–9)
-- Dedicated Temporal worker deployment and gVisor (`runsc`) sandbox container runtime.
-- PostgreSQL Row-Level Security (RLS) enforcement across tenant tables.
-- Prometheus scrape targets, Grafana dashboards, OpenTelemetry collector, and Langfuse tracing.
+## 4. Production Hardening & Observability (Phase 9)
+- Dedicated monitoring profile (`docker compose --profile monitoring up -d --build`) launches Prometheus (`:9090`, configured via `observability/prometheus.yml`) and Grafana (`:3000`, dashboard template in `observability/grafana-dashboard.json`).
+- Migration `20261206_0008` applies PostgreSQL Row-Level Security (`FORCE ROW LEVEL SECURITY`) across all 22 tenant-scoped tables via `app.current_organization_id`.
+- Configure `OTEL_EXPORTER_OTLP_ENDPOINT`, `LANGFUSE_HOST`/`LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY`, `MONTHLY_TOKEN_BUDGET_PER_ORG`, and `MONTHLY_COST_BUDGET_USD_PER_ORG` in production. See [OPERATIONS_RUNBOOK.md](./OPERATIONS_RUNBOOK.md).

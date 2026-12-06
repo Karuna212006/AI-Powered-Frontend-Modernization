@@ -3,7 +3,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -14,6 +14,7 @@ from app.core.config import get_settings
 from app.core.database import engine
 from app.core.logging import configure_logging, request_id_ctx
 from app.core.models import Base
+from app.core.observability import get_observability
 from app.core.redis_client import get_redis_store
 
 settings = get_settings()
@@ -71,22 +72,29 @@ def create_app() -> FastAPI:
             remaining = settings.rate_limit_requests_per_minute
 
         try:
-            response = await call_next(request)
-            response.headers["X-Request-Id"] = req_id
-            response.headers["X-RateLimit-Remaining"] = str(remaining)
-            duration_ms = round((time.perf_counter() - start) * 1000, 2)
-            logger.info(
-                "HTTP request completed",
-                extra={
-                    "extra_data": {
-                        "method": request.method,
-                        "path": request.url.path,
-                        "status_code": response.status_code,
-                        "duration_ms": duration_ms,
-                    }
-                },
-            )
-            return response
+            with get_observability().start_span(f"{request.method} {request.url.path}", {"request_id": req_id}) as span:
+                response = await call_next(request)
+                elapsed_seconds = time.perf_counter() - start
+                get_observability().observe_http_request(
+                    request.method, request.url.path, response.status_code, elapsed_seconds
+                )
+                response.headers["X-Request-Id"] = req_id
+                response.headers["X-Trace-Id"] = span.trace_id
+                response.headers["X-RateLimit-Remaining"] = str(remaining)
+                duration_ms = round(elapsed_seconds * 1000, 2)
+                logger.info(
+                    "HTTP request completed",
+                    extra={
+                        "extra_data": {
+                            "method": request.method,
+                            "path": request.url.path,
+                            "status_code": response.status_code,
+                            "duration_ms": duration_ms,
+                            "trace_id": span.trace_id,
+                        }
+                    },
+                )
+                return response
         finally:
             request_id_ctx.reset(token)
 
@@ -132,6 +140,13 @@ def create_app() -> FastAPI:
         redis_status = "ok" if get_redis_store().ping() else "degraded_in_memory"
         overall = "ok" if db_status == "ok" else "degraded"
         return {"status": overall, "database": db_status, "redis": redis_status}
+
+    @app.get("/metrics", tags=["observability"], include_in_schema=False)
+    def metrics() -> Response:
+        return Response(
+            content=get_observability().render_prometheus(),
+            media_type="text/plain; version=0.0.4; charset=utf-8",
+        )
 
     app.include_router(api_v1_router, prefix=settings.api_v1_prefix)
     return app

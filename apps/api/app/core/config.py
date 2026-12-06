@@ -44,8 +44,17 @@ class Settings(BaseSettings):
     litellm_api_key: str | None = None
     default_model: str = "gpt-4o-mini"
     token_budget_per_request: int = 120000
+    monthly_token_budget_per_org: int = 2_000_000
+    monthly_cost_budget_usd_per_org: float = 50.0
     temporal_host: str | None = None
     temporal_namespace: str = "default"
+
+    # Observability & Tracing (Phase 9)
+    otel_service_name: str = "eftp-api"
+    otel_exporter_otlp_endpoint: str | None = None
+    langfuse_host: str | None = None
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: str | None = None
 
     # Sandbox & Object Storage (Phase 6)
     artifact_root: str = "./data/artifacts"

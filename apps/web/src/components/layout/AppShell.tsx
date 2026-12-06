@@ -255,7 +255,7 @@ export function AppShell() {
 
           <div className="flex items-center gap-2">
             <Badge tone="accent" className="font-mono">
-              Phase 8 Active
+              Phase 9 Active
             </Badge>
           </div>
         </header>

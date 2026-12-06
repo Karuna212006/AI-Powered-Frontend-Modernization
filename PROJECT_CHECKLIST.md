@@ -1,7 +1,7 @@
 # Project Implementation Checklist & Workflow Monitor
 
 **Last Updated:** 2026-12-06
-**Active Phase:** Phase 8 — Completed (Ready for Phase 9)
+**Active Phase:** Phase 9 — Completed (Enterprise Platform Delivery Ready)
 
 Use this document to track every implemented feature, test status, architectural decision, external dependency, and known limitation. A module is marked `[x]` only after implementation, tests, and documentation are verified.
 
@@ -20,7 +20,7 @@ Use this document to track every implemented feature, test status, architectural
 | **Phase 6** | Code Transformation | **Completed** | gVisor/Docker sandbox, `ts-morph`/`jscodeshift` transforms, frontend-only security gate |
 | **Phase 7** | Testing & Visual Validation | **Completed** | Typecheck/lint/build/unit/Playwright/Storybook/a11y + responsive screenshot comparison |
 | **Phase 8** | PR & Human Review | **Completed** | Branch push, PR evidence generation, SHA-bound approval gate, feedback & sync cycles |
-| **Phase 9** | Enterprise Hardening | Pending | Postgres RLS, OTel/Prometheus/Grafana/Langfuse, cost/token budgets, load tests |
+| **Phase 9** | Enterprise Hardening | **Completed** | Postgres RLS policies, Prometheus/Grafana/OTel/Langfuse, cost/token budgets, CI/CD, runbooks |
 
 ---
 
@@ -56,7 +56,7 @@ Use this document to track every implemented feature, test status, architectural
   - [x] Dashboard view (Real metrics from `/api/v1/analytics/dashboard`, honest module availability states)
   - [x] Projects view (Create project, configure & confirm frontend-only path policies, manage user/team members)
   - [x] Governance view (Team management, role assignments, audit log viewer)
-  - [x] Honest availability pages for Phase 2–8 screens (Repositories, Components, Figma, Transformations, Pull Requests)
+  - [x] Availability placeholder views for Phase 2–8 screens (replaced by full interactive modules across Phases 2–8)
 - [x] Verification:
   - [x] Backend Pytest suite passing (`4 passed` — Alembic upgrade/downgrade, auth lifecycle, multi-tenant isolation, RBAC & policy invariants, audit logs)
   - [x] Backend `ruff check .` & `mypy app` passing (`0` errors across 33 source files)
@@ -109,8 +109,12 @@ Use this document to track every implemented feature, test status, architectural
 - [x] Phase 8 PR & Approval API ([pull_requests/router.py](apps/api/app/modules/pull_requests/router.py)): `/api/v1/pull-requests/{cr_id}/create`, `/api/v1/pull-requests`, `/api/v1/pull-requests/{pr_id}`, `/api/v1/pull-requests/{pr_id}/review` (blocks `developer`/`viewer` with `403`, permits `reviewer`+, enforces `automatic_merge=False`), `/api/v1/pull-requests/{pr_id}/sync`, automatic stale-SHA `Approval` invalidation (`is_valid=False`) on new commits or subsequent transformation cycles, and live `pending_approvals_count` in [analytics/router.py](apps/api/app/modules/analytics/router.py)
 - [x] Phase 8 Frontend UI: [PullRequestsPage.tsx](apps/web/src/features/pull_requests/PullRequestsPage.tsx) (`Pull Requests & Human Review`, Monaco diff inspection, SHA-bound decision history, approval validity badges, GitHub status sync) and `Create Pull Request` workflow button in [TransformationsPage.tsx](apps/web/src/features/transformations/TransformationsPage.tsx)
 
-### Phase 9: Planned Modules (Pending)
-- [ ] **Phase 9:** PostgreSQL Row-Level Security policies, Prometheus/Grafana dashboards, OpenTelemetry & Langfuse instrumentation, cost/token budget enforcement, CI/CD GitHub Actions workflows
+### Phase 9: Enterprise Hardening & Production Readiness (Completed)
+- [x] PostgreSQL Row-Level Security ([rls.py](apps/api/app/core/rls.py), `20261206_0008_phase9_postgres_rls.py`): `ENABLE` + `FORCE ROW LEVEL SECURITY` across all 22 tenant-scoped tables via `app.current_organization_id`, set automatically per request in [dependencies.py](apps/api/app/modules/auth/dependencies.py) via `set_tenant_rls_context`
+- [x] Observability & Tracing ([observability.py](apps/api/app/core/observability.py), [main.py](apps/api/app/main.py)): Prometheus `/metrics` endpoint (`eftp_http_requests_total`, `eftp_http_request_duration_seconds`, `eftp_llm_tokens_total`, `eftp_llm_cost_usd_total`, `eftp_llm_budget_rejections_total`, `eftp_security_violations_total`, `eftp_pr_reviews_total`), `X-Request-Id`/`X-Trace-Id` correlation headers, OpenTelemetry OTLP span export hook, and Langfuse generation logging hook
+- [x] Organization Monthly Cost & Token Budgets ([llm_gateway.py](apps/api/app/modules/agents/llm_gateway.py), [analytics/router.py](apps/api/app/modules/analytics/router.py)): Enforces `monthly_token_budget_per_org` and `monthly_cost_budget_usd_per_org` via `BudgetExceededError` before LLM calls and exposes `/api/v1/analytics/budget`
+- [x] Production Ops Infrastructure: [observability/prometheus.yml](observability/prometheus.yml), [observability/grafana-dashboard.json](observability/grafana-dashboard.json), `monitoring` profile in [docker-compose.yml](docker-compose.yml), enhanced [.github/workflows/ci.yml](.github/workflows/ci.yml), [.github/workflows/security.yml](.github/workflows/security.yml), [scripts/load_smoke.py](scripts/load_smoke.py), and [OPERATIONS_RUNBOOK.md](OPERATIONS_RUNBOOK.md)
+- [x] Enterprise Hardening Dashboard UI ([DashboardPage.tsx](apps/web/src/features/dashboard/DashboardPage.tsx)): Displays live monthly token & USD cost budget utilization bars alongside RLS policy, Prometheus, OTel, and Langfuse readiness indicators
 
 ---
 
@@ -127,12 +131,13 @@ Use this document to track every implemented feature, test status, architectural
 
 ## Known Issues & External Dependencies
 
-- **Docker Daemon Offline:** Local `com.docker.service` on the Windows host is currently `Stopped`. Docker Compose manifests will be authored and validated syntactically, while live container startup awaits Docker Desktop being started by the host user.
-- **External Credentials Pending (Future Phases):**
-  - GitHub App ID, Private Key, and Webhook Secret (Phase 2)
-  - Figma OAuth Client / Personal Token for authorized API access (Phase 4)
-  - LLM Provider API Keys or local Ollama/vLLM endpoint for LiteLLM (Phase 5)
-  - Temporal Server & MinIO credentials (Phase 5–7)
+- **Docker Daemon Offline:** Local `com.docker.service` on the Windows host is currently `Stopped`. Docker Compose manifests (`postgres`, `redis`, `minio`, `api`, `web`, and the `monitoring` profile with `prometheus` + `grafana`) passed `docker compose config -q`, while live container execution and Postgres-side RLS runtime checks await starting Docker Desktop.
+- **External Runtime Credentials Required for Live Integrations (.env):**
+  - GitHub App ID, Private Key, and Webhook Secret (Phase 2 & 8 live GitHub API/PR sync)
+  - Figma OAuth Client / Personal Token for live design extraction (Phase 4)
+  - LLM Provider API Keys or local Ollama/vLLM endpoint for LiteLLM (`LITELLM_API_BASE`) (Phase 5 & 9)
+  - Temporal Server & S3/MinIO object storage endpoints (Phase 5–7)
+  - OpenTelemetry OTLP Collector & Langfuse API keys (`OTEL_EXPORTER_OTLP_ENDPOINT`, `LANGFUSE_HOST`) (Phase 9)
 
 ---
 
@@ -160,3 +165,6 @@ Use this document to track every implemented feature, test status, architectural
 | 2026-12-06 | Phase 7 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (6/6 tests) | Verified Test Reports, multi-viewport Visual Comparison UI, and production Vite bundle |
 | 2026-12-06 | Phase 8 Backend checks & tests | `ruff check . && mypy app && pytest -v` | Passed (14/14 tests) | 92 files checked; verified real upstream `git push`, mocked GitHub PR creation, markdown evidence, `developer` (`403`) vs `reviewer` (`201`) RBAC, SHA-bound approval invalidation across Cycle 2 & `/sync`, and real `pending_approvals_count` |
 | 2026-12-06 | Phase 8 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (7/7 tests) | Verified `PullRequestsPage`, `Create Pull Request` action, SHA-bound approval badges, and production Vite bundle |
+| 2026-12-06 | Phase 9 Compose & AST packages | `docker compose [--profile monitoring] config -q`, `packages/* npm test && npm run build` | Passed (3/3 suites) | Validated Prometheus/Grafana monitoring compose profile + `repo-analyzer` (1 passed) + `code-transformer` (2 passed) |
+| 2026-12-06 | Phase 9 Backend checks & tests | `ruff check . && mypy app && pytest -v` | Passed (16/16 tests) | 94 files checked; verified 22 PostgreSQL RLS policy DDLs against metadata, `/metrics` Prometheus exposition, `BudgetExceededError` org quota gate, and `/api/v1/analytics/budget` |
+| 2026-12-06 | Phase 9 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (7/7 tests) | Verified Enterprise Hardening & Budget Controls dashboard card and production Vite bundle |

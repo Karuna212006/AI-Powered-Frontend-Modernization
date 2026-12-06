@@ -47,41 +47,67 @@ describe("EFTP Web Console", () => {
       ],
     });
 
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          organization_id: "org-1",
-          projects_count: 3,
-          policies_confirmed_count: 2,
-          teams_count: 1,
-          members_count: 4,
-          audit_events_count: 12,
-          connected_repositories_count: 0,
-          indexed_components_count: 0,
-          active_transformations_count: 0,
-          completed_transformations_count: 0,
-          pending_approvals_count: 0,
-          test_success_rate: null,
-          avg_transformation_duration_seconds: null,
-          model_cost_usd: null,
-          module_statuses: [
-            {
-              module: "Identity, Orgs, Projects & Policy Engine",
-              phase: "Phase 1",
-              available: true,
-              detail: "Operational",
-            },
-          ],
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      ),
-    );
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/analytics/budget")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              organization_id: "org-1",
+              monthly_tokens_used: 1200,
+              monthly_token_budget: 2000000,
+              monthly_cost_usd_used: 0.0012,
+              monthly_cost_budget_usd: 50.0,
+              token_utilization_pct: 0.06,
+              cost_utilization_pct: 0.0,
+              prometheus_metrics_path: "/metrics",
+              rls_policies_count: 22,
+              rls_dialect_active: false,
+              otel_configured: false,
+              langfuse_configured: false,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            organization_id: "org-1",
+            projects_count: 3,
+            policies_confirmed_count: 2,
+            teams_count: 1,
+            members_count: 4,
+            audit_events_count: 12,
+            connected_repositories_count: 0,
+            indexed_components_count: 0,
+            active_transformations_count: 0,
+            completed_transformations_count: 0,
+            pending_approvals_count: 0,
+            test_success_rate: null,
+            avg_transformation_duration_seconds: null,
+            model_cost_usd: null,
+            module_statuses: [
+              {
+                module: "Identity, Orgs, Projects & Policy Engine",
+                phase: "Phase 1",
+                available: true,
+                detail: "Operational",
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+    });
 
     render(<App />);
 
     expect(await screen.findByText("Organization Overview")).toBeInTheDocument();
     expect(await screen.findByText("2 policy-confirmed")).toBeInTheDocument();
     expect(screen.getByText("Phase 1: Operational")).toBeInTheDocument();
+    expect(await screen.findByText("Enterprise Hardening & Budget Controls")).toBeInTheDocument();
+    expect(await screen.findByText(/RLS Policies Defined: 22/)).toBeInTheDocument();
 
     vi.restoreAllMocks();
   });

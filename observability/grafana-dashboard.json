@@ -1,0 +1,69 @@
+{
+  "title": "EFTP Enterprise Control Plane & AI Governance",
+  "uid": "eftp-enterprise-ops",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Control Plane Request Rate (req/s)",
+      "targets": [
+        {
+          "expr": "sum(rate(eftp_http_requests_total[5m])) by (status_code)"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "API Latency P95 (seconds)",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(eftp_http_request_duration_seconds_bucket[5m])) by (le))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "LLM Token Consumption",
+      "targets": [
+        {
+          "expr": "sum(eftp_llm_tokens_total)"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Cumulative Estimated LLM Cost (USD)",
+      "targets": [
+        {
+          "expr": "sum(eftp_llm_cost_usd_total)"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "bargauge",
+      "title": "Frontend-Only Policy Gate Violations",
+      "targets": [
+        {
+          "expr": "sum by (event_type) (eftp_security_violations_total)"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "piechart",
+      "title": "Human PR Review Decisions (SHA-Bound)",
+      "targets": [
+        {
+          "expr": "sum by (decision) (eftp_pr_reviews_total)"
+        }
+      ]
+    }
+  ]
+}

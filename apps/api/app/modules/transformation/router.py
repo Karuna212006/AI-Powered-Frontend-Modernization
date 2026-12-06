@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.observability import get_observability
 from app.core.schemas import PaginatedResponse
 from app.core.security import Role
 from app.core.storage import ArtifactStorageService
@@ -224,6 +225,7 @@ def execute_transformation_cycle(
             )
             db.add(sec_ev)
             recorded_events.append(sec_ev)
+            get_observability().record_security_violation(v.event_type)
 
         cr.status = "Failed"
         target_cycle.status = "security_rejected"

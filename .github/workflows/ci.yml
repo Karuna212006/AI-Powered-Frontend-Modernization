@@ -7,14 +7,38 @@ on:
     branches: [main, develop]
 
 jobs:
+  packages:
+    name: AST Analyzer & Code Transformer Packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test & build repo-analyzer
+        working-directory: packages/repo-analyzer
+        run: npm ci && npm test && npm run build
+      - name: Test & build code-transformer
+        working-directory: packages/code-transformer
+        run: npm ci && npm test && npm run build
+
   backend:
     name: Backend Quality & Tests
     runs-on: ubuntu-latest
+    needs: packages
     defaults:
       run:
         working-directory: apps/api
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build AST packages for backend tests
+        working-directory: .
+        run: |
+          cd packages/repo-analyzer && npm ci && npm run build
+          cd ../code-transformer && npm ci && npm run build
       - uses: astral-sh/setup-uv@v4
       - name: Install Python dependencies
         run: uv venv && uv pip install -e ".[dev]"
@@ -48,3 +72,13 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+
+  compose-validation:
+    name: Validate Docker Compose Manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate base & monitoring profiles
+        run: |
+          docker compose config -q
+          docker compose --profile monitoring config -q

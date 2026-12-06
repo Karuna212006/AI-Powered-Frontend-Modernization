@@ -3,7 +3,7 @@ from collections.abc import Generator
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Uuid, create_engine, event
+from sqlalchemy import JSON, DateTime, Uuid, create_engine, event, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
@@ -68,6 +68,16 @@ def create_db_engine(database_url: str | None = None):
 
 engine = create_db_engine()
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, class_=Session)
+
+
+def set_tenant_rls_context(db: Session, organization_id: uuid.UUID) -> None:
+    """Bind PostgreSQL session-local tenant ID GUC for Row-Level Security policies."""
+    bind = db.get_bind()
+    if bind is not None and bind.dialect.name == "postgresql":
+        db.execute(
+            text("SELECT set_config('app.current_organization_id', :org_id, true)"),
+            {"org_id": str(organization_id)},
+        )
 
 
 def get_db() -> Generator[Session, None, None]:

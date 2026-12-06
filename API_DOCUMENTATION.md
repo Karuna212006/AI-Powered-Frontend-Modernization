@@ -122,3 +122,9 @@ Interactive OpenAPI documentation is served by FastAPI at `/docs` and `/api/v1/o
 - `GET /pull-requests/{pr_id}` — Detailed PR evidence bundle including approvals, file changes, test runs, and visual comparisons
 - `POST /pull-requests/{pr_id}/review` — Record mandatory human decision (`approved` | `changes_requested` | `rejected`) bound strictly to `pr.head_commit_sha`; restricted to `reviewer`, `project_admin`, `organization_admin`, and `organization_owner` roles (`developer` and `viewer` receive `403`, `automatic_merge=False`)
 - `POST /pull-requests/{pr_id}/sync` — Synchronize live GitHub PR state, `mergeable_state`, and review comments; automatically invalidates prior `Approval` rows (`is_valid=False`) whenever `head_commit_sha` advances
+
+## Phase 9 Endpoints (`/api/v1` & System)
+
+### Enterprise Hardening, Observability & Budgets (`/analytics/budget`, `/metrics`)
+- `GET /analytics/budget` — Retrieve active organization monthly LLM token and USD cost usage against configured budget ceilings, plus PostgreSQL RLS policy count and OTel/Langfuse telemetry readiness
+- `GET /metrics` (root HTTP endpoint) — Prometheus text exposition metrics (`eftp_http_requests_total`, `eftp_http_request_duration_seconds`, `eftp_llm_tokens_total`, `eftp_llm_cost_usd_total`, `eftp_llm_budget_rejections_total`, `eftp_security_violations_total`, `eftp_pr_reviews_total`)

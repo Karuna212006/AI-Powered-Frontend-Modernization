@@ -7,7 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.database import get_db
+from app.core.database import get_db, set_tenant_rls_context
 from app.core.redis_client import get_redis_store
 from app.core.security import Role, decode_token, has_minimum_role
 from app.modules.auth.models import User, UserSession
@@ -97,6 +97,8 @@ def get_auth_context(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to access the requested organization",
         )
+
+    set_tenant_rls_context(db, org_id)
 
     return AuthContext(
         user=user,

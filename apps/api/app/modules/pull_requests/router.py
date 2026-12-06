@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.database import get_db
+from app.core.observability import get_observability
 from app.core.security import Role
 from app.modules.agents.specialists import AgentId
 from app.modules.audit.router import record_audit_log
@@ -495,6 +496,7 @@ def submit_human_review(
     )
     db.commit()
     db.refresh(approval)
+    get_observability().record_pr_review(payload.decision)
     return ApprovalRead.model_validate(approval)
 
 

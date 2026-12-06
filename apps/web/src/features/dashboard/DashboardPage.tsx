@@ -6,12 +6,17 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { ErrorState, Skeleton } from "@/components/ui/States";
-import type { DashboardSummary } from "@/types/api";
+import type { BudgetAndHardeningStatus, DashboardSummary } from "@/types/api";
 
 export function DashboardPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["dashboard-summary"],
     queryFn: () => apiRequest<DashboardSummary>("/analytics/dashboard"),
+  });
+
+  const budgetQuery = useQuery({
+    queryKey: ["budget-status"],
+    queryFn: () => apiRequest<BudgetAndHardeningStatus>("/analytics/budget"),
   });
 
   if (isLoading) {
@@ -107,6 +112,66 @@ export function DashboardPage() {
           ))}
         </CardContent>
       </Card>
+
+      {budgetQuery.data ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Enterprise Hardening &amp; Budget Controls</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-xs">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5 rounded-md border border-border p-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-ink-muted">Monthly LLM Token Budget</span>
+                  <span className="font-mono font-semibold text-ink">
+                    {budgetQuery.data.monthly_tokens_used.toLocaleString()} /{" "}
+                    {budgetQuery.data.monthly_token_budget.toLocaleString()} ({budgetQuery.data.token_utilization_pct}
+                    %)
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-surface-subtle">
+                  <div
+                    className="h-full bg-accent"
+                    style={{ width: `${Math.min(budgetQuery.data.token_utilization_pct, 100)}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5 rounded-md border border-border p-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-ink-muted">Monthly Cost Guardrail (USD)</span>
+                  <span className="font-mono font-semibold text-ink">
+                    ${budgetQuery.data.monthly_cost_usd_used.toFixed(4)} / $
+                    {budgetQuery.data.monthly_cost_budget_usd.toFixed(2)} ({budgetQuery.data.cost_utilization_pct}%)
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-surface-subtle">
+                  <div
+                    className="h-full bg-success"
+                    style={{ width: `${Math.min(budgetQuery.data.cost_utilization_pct, 100)}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Badge tone="accent" className="font-mono">
+                RLS Policies Defined: {budgetQuery.data.rls_policies_count} (
+                {budgetQuery.data.rls_dialect_active ? "PostgreSQL Enforced" : "App-Scoped Fallback"})
+              </Badge>
+              <Badge tone="success" className="font-mono">
+                Prometheus {budgetQuery.data.prometheus_metrics_path}
+              </Badge>
+              <Badge tone={budgetQuery.data.otel_configured ? "success" : "neutral"} className="font-mono">
+                OTel: {budgetQuery.data.otel_configured ? "Exporting" : "Trace Headers Active"}
+              </Badge>
+              <Badge tone={budgetQuery.data.langfuse_configured ? "success" : "neutral"} className="font-mono">
+                Langfuse: {budgetQuery.data.langfuse_configured ? "Connected" : "Ready"}
+              </Badge>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

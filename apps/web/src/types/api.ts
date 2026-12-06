@@ -693,3 +693,18 @@ export interface PullRequestSyncResponse {
   invalidated_approvals_count: number;
   review_comments: RemoteReviewComment[];
 }
+
+export interface BudgetAndHardeningStatus {
+  organization_id: string;
+  monthly_tokens_used: number;
+  monthly_token_budget: number;
+  monthly_cost_usd_used: number;
+  monthly_cost_budget_usd: number;
+  token_utilization_pct: number;
+  cost_utilization_pct: number;
+  prometheus_metrics_path: string;
+  rls_policies_count: number;
+  rls_dialect_active: boolean;
+  otel_configured: boolean;
+  langfuse_configured: boolean;
+}

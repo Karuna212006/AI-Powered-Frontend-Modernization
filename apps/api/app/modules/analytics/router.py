@@ -1,9 +1,13 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.rls import build_rls_policy_specs
 from app.modules.audit.models import AuditLog
 from app.modules.auth.dependencies import AuthContext, get_auth_context
 from app.modules.organizations.models import OrganizationMember, Team
@@ -237,5 +241,68 @@ def get_dashboard_summary(
                     "human approval workflow active."
                 ),
             ),
+            ModuleStatus(
+                module="Enterprise Hardening, RLS, Budgets & Observability",
+                phase="Phase 9",
+                available=True,
+                detail=(
+                    "PostgreSQL RLS policies, Prometheus /metrics, OpenTelemetry/Langfuse tracing hooks, "
+                    "and monthly org token/cost budgets active."
+                ),
+            ),
         ],
+    )
+
+
+class BudgetAndHardeningStatus(BaseModel):
+    organization_id: str
+    monthly_tokens_used: int
+    monthly_token_budget: int
+    monthly_cost_usd_used: float
+    monthly_cost_budget_usd: float
+    token_utilization_pct: float
+    cost_utilization_pct: float
+    prometheus_metrics_path: str
+    rls_policies_count: int
+    rls_dialect_active: bool
+    otel_configured: bool
+    langfuse_configured: bool
+
+
+@router.get("/budget", response_model=BudgetAndHardeningStatus)
+def get_budget_and_hardening_status(
+    ctx: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+) -> BudgetAndHardeningStatus:
+    settings = get_settings()
+    month_start = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    usage_row = db.execute(
+        select(
+            func.coalesce(func.sum(ModelUsage.prompt_tokens + ModelUsage.completion_tokens), 0),
+            func.coalesce(func.sum(ModelUsage.estimated_cost_usd), 0.0),
+        ).where(
+            ModelUsage.organization_id == ctx.organization_id,
+            ModelUsage.created_at >= month_start,
+        )
+    ).one()
+
+    tokens_used = int(usage_row[0] or 0)
+    cost_used = round(float(usage_row[1] or 0.0), 6)
+    token_budget = max(settings.monthly_token_budget_per_org, 1)
+    cost_budget = max(settings.monthly_cost_budget_usd_per_org, 0.01)
+    bind = db.get_bind()
+
+    return BudgetAndHardeningStatus(
+        organization_id=str(ctx.organization_id),
+        monthly_tokens_used=tokens_used,
+        monthly_token_budget=settings.monthly_token_budget_per_org,
+        monthly_cost_usd_used=cost_used,
+        monthly_cost_budget_usd=settings.monthly_cost_budget_usd_per_org,
+        token_utilization_pct=round((tokens_used / token_budget) * 100.0, 2),
+        cost_utilization_pct=round((cost_used / cost_budget) * 100.0, 2),
+        prometheus_metrics_path="/metrics",
+        rls_policies_count=len(build_rls_policy_specs()),
+        rls_dialect_active=bool(bind is not None and bind.dialect.name == "postgresql"),
+        otel_configured=bool(settings.otel_exporter_otlp_endpoint),
+        langfuse_configured=bool(settings.langfuse_host),
     )
