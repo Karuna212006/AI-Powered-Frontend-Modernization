@@ -567,6 +567,116 @@ describe("EFTP Web Console", () => {
     expect(await screen.findByText("accessibility")).toBeInTheDocument();
     expect(await screen.findByText("Visual Comparison")).toBeInTheDocument();
     expect(await screen.findByText(/1440×900/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Create Pull Request/i })).toBeInTheDocument();
+
+    vi.restoreAllMocks();
+  });
+
+  it("renders PullRequestsPage with SHA-bound human approvals and PR sync", async () => {
+    useAuthStore.getState().setSession({
+      access_token: "test-access-token",
+      refresh_token: "test-refresh-token",
+      token_type: "bearer",
+      expires_in_seconds: 1800,
+      active_organization_id: "org-1",
+      user: {
+        id: "user-1",
+        email: "reviewer@acme.dev",
+        full_name: "Staff Reviewer",
+        is_active: true,
+        created_at: "2026-12-06T00:00:00Z",
+      },
+      organizations: [{ id: "org-1", name: "Acme", slug: "acme", role: "reviewer" }],
+    });
+    window.history.pushState({}, "", "/pull-requests");
+
+    const prRecord = {
+      id: "pr-1",
+      organization_id: "org-1",
+      project_id: "proj-1",
+      change_request_id: "cr-1",
+      repository_id: "repo-1",
+      pr_number: 42,
+      title: "[EFTP] Modernize Sidebar",
+      description: "## [EFTP] Modernize Sidebar\n### 1. Transformation Objective\nMake Sidebar collapsible.",
+      branch_name: "eftp/cr-1/cycle-1",
+      base_branch: "main",
+      base_commit_sha: "aaa1111222233334444",
+      head_commit_sha: "bbb5555666677778888",
+      url: "https://github.com/acme/demo/pull/42",
+      status: "open",
+      mergeable_state: "clean",
+      changed_files_summary: [
+        {
+          file_path: "src/components/Sidebar.tsx",
+          change_type: "modified",
+          additions: 4,
+          deletions: 1,
+          policy_status: "allowed",
+        },
+      ],
+      test_summary: { total_runs: 7, passed_runs: 7, failed_runs: 0, all_passed: true },
+      visual_summary: { total_viewports: 3, passed_viewports: 3, failed_viewports: 0, all_passed: true },
+      risk_assessment: "low",
+      created_at: "2026-12-06T00:00:00Z",
+      updated_at: "2026-12-06T00:00:00Z",
+      approvals: [
+        {
+          id: "appr-old",
+          organization_id: "org-1",
+          project_id: "proj-1",
+          pull_request_id: "pr-1",
+          change_request_id: "cr-1",
+          reviewer_user_id: "user-1",
+          reviewed_commit_sha: "old9999000011112222",
+          decision: "approved",
+          comment: "Cycle 1 check",
+          is_valid: false,
+          created_at: "2026-12-06T00:00:00Z",
+        },
+      ],
+    };
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith("/pull-requests")) {
+        return Promise.resolve(new Response(JSON.stringify([prRecord]), { status: 200 }));
+      }
+      if (url.endsWith("/pull-requests/pr-1")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              ...prRecord,
+              file_changes: [
+                {
+                  id: "fc-1",
+                  cycle_id: "cyc-1",
+                  file_path: "src/components/Sidebar.tsx",
+                  change_type: "modified",
+                  additions: 4,
+                  deletions: 1,
+                  original_content: "export function Sidebar() { return <aside />; }",
+                  modified_content: "export function Sidebar() { return <aside data-modernized />; }",
+                  policy_status: "allowed",
+                },
+              ],
+              test_runs: [],
+              visual_comparisons: [],
+            }),
+            { status: 200 },
+          ),
+        );
+      }
+      return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
+    });
+
+    render(<App />);
+
+    expect(await screen.findByText("Pull Requests & Human Review")).toBeInTheDocument();
+    expect(await screen.findByText("SHA-Bound Human Approval Gate")).toBeInTheDocument();
+    expect((await screen.findAllByText(/bbb5555666677778888/)).length).toBeGreaterThanOrEqual(1);
+    expect(await screen.findByText("Invalidated (Stale SHA)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Submit Human Review/i })).toBeEnabled();
 
     vi.restoreAllMocks();
   });

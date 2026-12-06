@@ -42,7 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/components", label: "Components", icon: Layers },
   { to: "/figma", label: "Figma", icon: Palette },
   { to: "/transformations", label: "Transformations", icon: Wand2 },
-  { to: "/pull-requests", label: "Pull Requests", icon: GitPullRequest, phaseBadge: "Ph 8" },
+  { to: "/pull-requests", label: "Pull Requests", icon: GitPullRequest },
 ];
 
 export function AppShell() {
@@ -255,7 +255,7 @@ export function AppShell() {
 
           <div className="flex items-center gap-2">
             <Badge tone="accent" className="font-mono">
-              Phase 7 Active
+              Phase 8 Active
             </Badge>
           </div>
         </header>

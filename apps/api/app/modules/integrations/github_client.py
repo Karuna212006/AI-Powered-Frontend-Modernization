@@ -196,6 +196,46 @@ class GitHubAppService:
             json={"ref": f"refs/heads/{new_branch}", "sha": from_sha},
         )
 
+    def create_pull_request(
+        self,
+        installation_id: int,
+        owner: str,
+        repo: str,
+        *,
+        title: str,
+        body: str,
+        head: str,
+        base: str,
+    ) -> dict[str, Any]:
+        token = self.get_installation_token(installation_id)
+        return self._request(
+            "POST",
+            f"/repos/{owner}/{repo}/pulls",
+            bearer_token=token,
+            json={"title": title, "body": body, "head": head, "base": base},
+        )
+
+    def get_pull_request(self, installation_id: int, owner: str, repo: str, pr_number: int) -> dict[str, Any]:
+        token = self.get_installation_token(installation_id)
+        return self._request(
+            "GET",
+            f"/repos/{owner}/{repo}/pulls/{pr_number}",
+            bearer_token=token,
+        )
+
+    def list_pull_request_review_comments(
+        self, installation_id: int, owner: str, repo: str, pr_number: int
+    ) -> list[dict[str, Any]]:
+        token = self.get_installation_token(installation_id)
+        return list(
+            self._request(
+                "GET",
+                f"/repos/{owner}/{repo}/pulls/{pr_number}/comments",
+                bearer_token=token,
+                params={"per_page": 100},
+            )
+        )
+
     @staticmethod
     def verify_webhook_signature(payload_body: bytes, signature_header: str | None, secret: str | None) -> bool:
         if not secret or not signature_header or not signature_header.startswith("sha256="):

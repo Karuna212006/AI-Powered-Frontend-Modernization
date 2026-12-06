@@ -113,3 +113,12 @@ Interactive OpenAPI documentation is served by FastAPI at `/docs` and `/api/v1/o
 - `POST /comparisons/{change_request_id}/run` — Execute multi-viewport (`desktop`, `tablet`, `mobile`) visual & pixel comparison via Pillow with antialiasing tolerance, store PNG artifacts, transition to `Awaiting review` or `Repairing`
 - `GET /comparisons/{change_request_id}` — List viewport visual comparisons
 - `GET /artifacts/content?key=...` — Tenant-verified artifact byte retrieval (`image/png`, diffs, logs)
+
+## Phase 8 Endpoints (`/api/v1`)
+
+### GitHub Pull Requests, SHA-Bound Human Approvals & Sync (`/pull-requests`)
+- `GET /pull-requests` — List pull requests across authorized projects (optional `project_id`, `change_request_id` filters), including SHA-bound `Approval` records
+- `POST /pull-requests/{change_request_id}/create` — Re-verify frontend-only security compliance, push sandbox branch via `WorkspaceService`, generate markdown PR evidence via `ReviewAndReportingAgent` (objective, base/head SHAs, diffs, risk, test summary, visual summary, cycle history), and create GitHub PR via `GitHubAppService`
+- `GET /pull-requests/{pr_id}` — Detailed PR evidence bundle including approvals, file changes, test runs, and visual comparisons
+- `POST /pull-requests/{pr_id}/review` — Record mandatory human decision (`approved` | `changes_requested` | `rejected`) bound strictly to `pr.head_commit_sha`; restricted to `reviewer`, `project_admin`, `organization_admin`, and `organization_owner` roles (`developer` and `viewer` receive `403`, `automatic_merge=False`)
+- `POST /pull-requests/{pr_id}/sync` — Synchronize live GitHub PR state, `mergeable_state`, and review comments; automatically invalidates prior `Approval` rows (`is_valid=False`) whenever `head_commit_sha` advances

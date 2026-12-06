@@ -1,7 +1,7 @@
 # Project Implementation Checklist & Workflow Monitor
 
 **Last Updated:** 2026-12-06
-**Active Phase:** Phase 7 — Completed (Ready for Phase 8)
+**Active Phase:** Phase 8 — Completed (Ready for Phase 9)
 
 Use this document to track every implemented feature, test status, architectural decision, external dependency, and known limitation. A module is marked `[x]` only after implementation, tests, and documentation are verified.
 
@@ -19,7 +19,7 @@ Use this document to track every implemented feature, test status, architectural
 | **Phase 5** | MCP & AI Agents | **Completed** | 6 isolated MCP modules, LiteLLM gateway, 8 typed agents, Temporal workflow |
 | **Phase 6** | Code Transformation | **Completed** | gVisor/Docker sandbox, `ts-morph`/`jscodeshift` transforms, frontend-only security gate |
 | **Phase 7** | Testing & Visual Validation | **Completed** | Typecheck/lint/build/unit/Playwright/Storybook/a11y + responsive screenshot comparison |
-| **Phase 8** | PR & Human Review | Pending | Branch/commit/PR generation, SHA-bound approval gate, feedback cycles |
+| **Phase 8** | PR & Human Review | **Completed** | Branch push, PR evidence generation, SHA-bound approval gate, feedback & sync cycles |
 | **Phase 9** | Enterprise Hardening | Pending | Postgres RLS, OTel/Prometheus/Grafana/Langfuse, cost/token budgets, load tests |
 
 ---
@@ -102,8 +102,14 @@ Use this document to track every implemented feature, test status, architectural
 - [x] `VisualComparator` ([visual/comparator.py](apps/api/app/modules/visual/comparator.py)): Pillow pixel-level comparison with antialiasing channel tolerance across `desktop` (`1440x900`), `tablet` (`768x1024`), and `mobile` (`390x844`) viewports, generating PNG baseline, modified, and diff overlay artifacts
 - [x] Phase 7 APIs & UI: `/api/v1/tests/{id}/run`, `/api/v1/comparisons/{id}/run`, `/api/v1/artifacts/content`, Test Reports & multi-viewport Visual Comparison UI ([TransformationsPage.tsx](apps/web/src/features/transformations/TransformationsPage.tsx), [ArtifactImage.tsx](apps/web/src/components/ui/ArtifactImage.tsx))
 
-### Phase 8–9: Planned Modules (Pending)
-- [ ] **Phase 8:** GitHub branch/commit/PR creation service, SHA-bound approval workflow, change-request feedback loop (Cycles 1–3)
+### Phase 8: GitHub Pull Requests & SHA-Bound Human Review (Completed)
+- [x] Alembic migration (`20261206_0007_phase8_prs_and_approvals.py`) for `pull_requests` and SHA-bound `approvals`
+- [x] `GitHubAppService` ([github_client.py](apps/api/app/modules/integrations/github_client.py)) & `WorkspaceService` ([workspace_service.py](apps/api/app/modules/repositories/workspace_service.py)): `push_branch`, `create_pull_request`, `get_pull_request`, and `list_pull_request_review_comments` using ephemeral installation tokens
+- [x] `ReviewAndReportingAgent` Evidence Builder ([pr_service.py](apps/api/app/modules/pull_requests/pr_service.py)): Deterministic risk assessment plus markdown PR descriptions containing transformation objective, base/head commit SHAs, file diffs, test results, visual comparison summary, and cycle history
+- [x] Phase 8 PR & Approval API ([pull_requests/router.py](apps/api/app/modules/pull_requests/router.py)): `/api/v1/pull-requests/{cr_id}/create`, `/api/v1/pull-requests`, `/api/v1/pull-requests/{pr_id}`, `/api/v1/pull-requests/{pr_id}/review` (blocks `developer`/`viewer` with `403`, permits `reviewer`+, enforces `automatic_merge=False`), `/api/v1/pull-requests/{pr_id}/sync`, automatic stale-SHA `Approval` invalidation (`is_valid=False`) on new commits or subsequent transformation cycles, and live `pending_approvals_count` in [analytics/router.py](apps/api/app/modules/analytics/router.py)
+- [x] Phase 8 Frontend UI: [PullRequestsPage.tsx](apps/web/src/features/pull_requests/PullRequestsPage.tsx) (`Pull Requests & Human Review`, Monaco diff inspection, SHA-bound decision history, approval validity badges, GitHub status sync) and `Create Pull Request` workflow button in [TransformationsPage.tsx](apps/web/src/features/transformations/TransformationsPage.tsx)
+
+### Phase 9: Planned Modules (Pending)
 - [ ] **Phase 9:** PostgreSQL Row-Level Security policies, Prometheus/Grafana dashboards, OpenTelemetry & Langfuse instrumentation, cost/token budget enforcement, CI/CD GitHub Actions workflows
 
 ---
@@ -152,3 +158,5 @@ Use this document to track every implemented feature, test status, architectural
 | 2026-12-06 | Phase 6 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (6/6 tests) | Verified `CodeDiffViewer` (Monaco wrapper), `TransformationsPage` execution UI, and Governance security events |
 | 2026-12-06 | Phase 7 Backend checks & tests | `ruff check . && mypy app && pytest -v` | Passed (13/13 tests) | 87 files checked; verified JSX accessibility audit, Pillow pixel diff & antialiasing tolerance, multi-viewport visual comparisons, tenant-isolated artifact retrieval, and real dashboard test success rate |
 | 2026-12-06 | Phase 7 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (6/6 tests) | Verified Test Reports, multi-viewport Visual Comparison UI, and production Vite bundle |
+| 2026-12-06 | Phase 8 Backend checks & tests | `ruff check . && mypy app && pytest -v` | Passed (14/14 tests) | 92 files checked; verified real upstream `git push`, mocked GitHub PR creation, markdown evidence, `developer` (`403`) vs `reviewer` (`201`) RBAC, SHA-bound approval invalidation across Cycle 2 & `/sync`, and real `pending_approvals_count` |
+| 2026-12-06 | Phase 8 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (7/7 tests) | Verified `PullRequestsPage`, `Create Pull Request` action, SHA-bound approval badges, and production Vite bundle |

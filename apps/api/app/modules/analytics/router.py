@@ -8,6 +8,7 @@ from app.modules.audit.models import AuditLog
 from app.modules.auth.dependencies import AuthContext, get_auth_context
 from app.modules.organizations.models import OrganizationMember, Team
 from app.modules.projects.models import Project, ProjectPolicy
+from app.modules.pull_requests.models import Approval, PullRequest
 from app.modules.repo_intel.models import Component
 from app.modules.repositories.models import Repository
 from app.modules.requirements.models import ChangeRequest, ModelUsage
@@ -145,6 +146,30 @@ def get_dashboard_summary(
     )
     test_success_rate = round((passed_tests / executed_tests) * 100.0, 1) if executed_tests > 0 else None
 
+    open_prs = db.scalars(
+        select(PullRequest).where(
+            PullRequest.organization_id == org_id,
+            PullRequest.status == "open",
+        )
+    ).all()
+    pending_approvals_count = 0
+    for open_pr in open_prs:
+        has_valid_approval = (
+            db.scalar(
+                select(func.count())
+                .select_from(Approval)
+                .where(
+                    Approval.pull_request_id == open_pr.id,
+                    Approval.reviewed_commit_sha == open_pr.head_commit_sha,
+                    Approval.decision == "approved",
+                    Approval.is_valid.is_(True),
+                )
+            )
+            or 0
+        ) > 0
+        if not has_valid_approval:
+            pending_approvals_count += 1
+
     return DashboardSummary(
         organization_id=str(org_id),
         projects_count=projects_count,
@@ -156,7 +181,7 @@ def get_dashboard_summary(
         indexed_components_count=indexed_components_count,
         active_transformations_count=active_transformations_count,
         completed_transformations_count=completed_transformations_count,
-        pending_approvals_count=0,
+        pending_approvals_count=pending_approvals_count,
         test_success_rate=test_success_rate,
         avg_transformation_duration_seconds=None,
         model_cost_usd=float(total_cost) if total_cost is not None else None,
@@ -208,8 +233,8 @@ def get_dashboard_summary(
                 phase="Phase 7–8",
                 available=True,
                 detail=(
-                    "Test execution & multi-viewport visual diff operational (Phase 7); "
-                    "GitHub PR & SHA-bound approval scheduled for Phase 8."
+                    "Test execution, multi-viewport visual diff, GitHub PR creation, and SHA-bound "
+                    "human approval workflow active."
                 ),
             ),
         ],

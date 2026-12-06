@@ -9,9 +9,9 @@ import { FigmaPage } from "@/features/figma/FigmaPage";
 import { GovernancePage } from "@/features/governance/GovernancePage";
 import { ProjectDetailPage } from "@/features/projects/ProjectDetailPage";
 import { ProjectsPage } from "@/features/projects/ProjectsPage";
+import { PullRequestsPage } from "@/features/pull_requests/PullRequestsPage";
 import { RepositoriesPage } from "@/features/repositories/RepositoriesPage";
 import { TransformationsPage } from "@/features/transformations/TransformationsPage";
-import { ModuleRoadmapPage } from "@/features/upcoming/ModuleRoadmapPage";
 import { useAuthStore } from "@/stores/authStore";
 
 export const queryClient = new QueryClient({
@@ -53,21 +53,7 @@ export function AppRoutes() {
         <Route path="components" element={<ComponentsPage />} />
         <Route path="figma" element={<FigmaPage />} />
         <Route path="transformations" element={<TransformationsPage />} />
-        <Route
-          path="pull-requests"
-          element={
-            <ModuleRoadmapPage
-              title="Pull Requests & Human Approval"
-              phase="Phase 8"
-              summary="Review validated frontend branches, inspect test & visual evidence, and approve or request changes bound to exact commit SHAs."
-              requirements={[
-                "Automated GitHub PR generation with evidence summary",
-                "SHA-bound mandatory human approval gate",
-                "Reviewer feedback cycle synchronization",
-              ]}
-            />
-          }
-        />
+        <Route path="pull-requests" element={<PullRequestsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -1,6 +1,19 @@
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Bot, CheckCircle2, Cpu, Eye, FlaskConical, Play, ShieldAlert, ShieldCheck, Wand2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Bot,
+  CheckCircle2,
+  Cpu,
+  Eye,
+  FlaskConical,
+  GitPullRequest,
+  Play,
+  ShieldAlert,
+  ShieldCheck,
+  Wand2,
+} from "lucide-react";
 import { apiRequest, ApiError } from "@/api/client";
 import { ArtifactImage } from "@/components/ui/ArtifactImage";
 import { Badge } from "@/components/ui/Badge";
@@ -19,6 +32,7 @@ import type {
   MCPToolDefinition,
   PaginatedResponse,
   ProjectRead,
+  PullRequestRead,
   RepositoryRead,
   RepositorySnapshotRead,
   TestExecutionSummaryResponse,
@@ -29,6 +43,7 @@ import type {
 } from "@/types/api";
 
 export function TransformationsPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pushToast = useToastStore((s) => s.push);
 
@@ -127,6 +142,33 @@ export function TransformationsPage() {
     queryKey: ["visual-comparisons", selectedId],
     queryFn: () => apiRequest<VisualComparisonRead[]>(`/comparisons/${selectedId}`),
     enabled: Boolean(selectedId),
+  });
+
+  const createPrMutation = useMutation({
+    mutationFn: (requestId: string) =>
+      apiRequest<PullRequestRead>(`/pull-requests/${requestId}/create`, {
+        method: "POST",
+        body: JSON.stringify({}),
+      }),
+    onSuccess: (pr) => {
+      queryClient.invalidateQueries({ queryKey: ["pull-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["change-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["change-request-detail", pr.change_request_id] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      pushToast({
+        title: `Pull Request #${pr.pr_number} created`,
+        description: `Pushed branch ${pr.branch_name}`,
+        tone: "success",
+      });
+      navigate("/pull-requests");
+    },
+    onError: (err) => {
+      pushToast({
+        title: "Pull request creation failed",
+        description: err instanceof ApiError ? err.message : "Unexpected error",
+        tone: "error",
+      });
+    },
   });
 
   const runTestsMutation = useMutation({
@@ -721,6 +763,14 @@ export function TransformationsPage() {
                             >
                               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                               {runVisualMutation.isPending ? "Comparing Viewports..." : "Run Visual Comparison"}
+                            </Button>
+                            <Button
+                              size="sm"
+                              disabled={createPrMutation.isPending}
+                              onClick={() => createPrMutation.mutate(detailQuery.data!.id)}
+                            >
+                              <GitPullRequest className="h-3.5 w-3.5" aria-hidden="true" />
+                              {createPrMutation.isPending ? "Creating Pull Request..." : "Create Pull Request"}
                             </Button>
                           </div>
                         </div>

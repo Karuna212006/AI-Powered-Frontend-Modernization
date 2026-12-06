@@ -589,3 +589,107 @@ export interface VisualComparisonSummaryResponse {
   all_passed: boolean;
   comparisons: VisualComparisonRead[];
 }
+
+export interface ApprovalRead {
+  id: string;
+  organization_id: string;
+  project_id: string;
+  pull_request_id: string;
+  change_request_id: string;
+  reviewer_user_id: string | null;
+  reviewed_commit_sha: string;
+  decision: "approved" | "changes_requested" | "rejected" | string;
+  comment: string | null;
+  is_valid: boolean;
+  created_at: string;
+}
+
+export interface PullRequestRead {
+  id: string;
+  organization_id: string;
+  project_id: string;
+  change_request_id: string;
+  repository_id: string;
+  pr_number: number;
+  title: string;
+  description: string;
+  branch_name: string;
+  base_branch: string;
+  base_commit_sha: string;
+  head_commit_sha: string;
+  url: string;
+  status: string;
+  mergeable_state: string;
+  changed_files_summary: Array<{
+    file_path: string;
+    change_type: string;
+    additions: number;
+    deletions: number;
+    policy_status: string;
+  }>;
+  test_summary: {
+    total_runs?: number;
+    passed_runs?: number;
+    failed_runs?: number;
+    all_passed?: boolean;
+  };
+  visual_summary: {
+    total_viewports?: number;
+    passed_viewports?: number;
+    failed_viewports?: number;
+    all_passed?: boolean;
+  };
+  risk_assessment: string;
+  created_at: string;
+  updated_at: string;
+  approvals: ApprovalRead[];
+}
+
+export interface PullRequestDetailRead extends PullRequestRead {
+  file_changes: Array<{
+    id: string;
+    cycle_id: string;
+    file_path: string;
+    change_type: string;
+    additions: number;
+    deletions: number;
+    original_content: string;
+    modified_content: string;
+    policy_status: string;
+  }>;
+  test_runs: Array<{
+    id: string;
+    cycle_id: string;
+    suite_type: string;
+    status: string;
+    summary_json: Record<string, unknown>;
+    duration_ms: number;
+    created_at: string;
+  }>;
+  visual_comparisons: Array<{
+    id: string;
+    cycle_id: string;
+    viewport: string;
+    width: number;
+    height: number;
+    pixel_diff_ratio: number;
+    threshold: number;
+    passed: boolean;
+    notes: string | null;
+  }>;
+}
+
+export interface RemoteReviewComment {
+  id: number;
+  author: string | null;
+  body: string;
+  path: string | null;
+  commit_id: string | null;
+  created_at: string | null;
+}
+
+export interface PullRequestSyncResponse {
+  pull_request: PullRequestRead;
+  invalidated_approvals_count: number;
+  review_comments: RemoteReviewComment[];
+}

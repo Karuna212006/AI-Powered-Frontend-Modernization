@@ -166,3 +166,17 @@ class WorkspaceService:
     def get_diff(self, workspace_path: str | Path, base_ref: str = "HEAD~1", head_ref: str = "HEAD") -> str:
         repo_dir = Path(workspace_path).resolve()
         return self._run_git(["diff", base_ref, head_ref], cwd=repo_dir)
+
+    def push_branch(
+        self,
+        workspace_path: str | Path,
+        branch_name: str,
+        *,
+        auth_header: str | None = None,
+    ) -> None:
+        repo_dir = Path(workspace_path).resolve()
+        self._run_git(
+            ["push", "-u", "origin", branch_name],
+            cwd=repo_dir,
+            extra_header=auth_header,
+        )

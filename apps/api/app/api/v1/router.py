@@ -10,6 +10,7 @@ from app.modules.mcp.router import router as mcp_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.organizations.teams_router import router as teams_router
 from app.modules.projects.router import router as projects_router
+from app.modules.pull_requests.router import router as pull_requests_router
 from app.modules.repo_intel.router import router as components_router
 from app.modules.repositories.router import router as repositories_router
 from app.modules.requirements.router import router as requirements_router
@@ -32,6 +33,7 @@ api_v1_router.include_router(requirements_router)
 api_v1_router.include_router(transformations_router)
 api_v1_router.include_router(tests_router)
 api_v1_router.include_router(comparisons_router)
+api_v1_router.include_router(pull_requests_router)
 api_v1_router.include_router(artifacts_router)
 api_v1_router.include_router(security_router)
 api_v1_router.include_router(mcp_router)

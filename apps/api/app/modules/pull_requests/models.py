@@ -1,5 +1,5 @@
-from typing import Any
 import uuid
+from typing import Any
 
 from sqlalchemy import Boolean, ForeignKey, Index, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -43,9 +43,7 @@ class PullRequest(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     visual_summary: Mapped[dict[str, Any]] = mapped_column(default=dict, nullable=False)
     risk_assessment: Mapped[str] = mapped_column(String(32), default="medium", nullable=False)
 
-    approvals: Mapped[list["Approval"]] = relationship(
-        back_populates="pull_request", cascade="all, delete-orphan"
-    )
+    approvals: Mapped[list["Approval"]] = relationship(back_populates="pull_request", cascade="all, delete-orphan")
 
 
 class Approval(Base, UUIDPrimaryKeyMixin, TimestampMixin):

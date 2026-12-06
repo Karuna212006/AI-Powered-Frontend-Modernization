@@ -14,6 +14,7 @@ from app.modules.agents.specialists import AgentId
 from app.modules.audit.router import record_audit_log
 from app.modules.auth.dependencies import AuthContext, get_auth_context, require_org_role
 from app.modules.projects.router import get_authorized_project
+from app.modules.pull_requests.models import Approval, PullRequest
 from app.modules.repositories.models import RepositorySnapshot
 from app.modules.requirements.models import (
     ChangeRequest,
@@ -319,6 +320,27 @@ def execute_transformation_cycle(
 
     cr.status = "Testing"
     target_cycle.status = "transformed"
+
+    if sb_result.commit_sha:
+        open_prs = db.scalars(
+            select(PullRequest).where(
+                PullRequest.change_request_id == cr.id,
+                PullRequest.status == "open",
+            )
+        ).all()
+        for open_pr in open_prs:
+            open_pr.head_commit_sha = sb_result.commit_sha
+
+        stale_approvals = db.scalars(
+            select(Approval).where(
+                Approval.change_request_id == cr.id,
+                Approval.is_valid.is_(True),
+                Approval.reviewed_commit_sha != sb_result.commit_sha,
+            )
+        ).all()
+        for stale in stale_approvals:
+            stale.is_valid = False
+
     db.add(
         ExecutionJob(
             cycle_id=target_cycle.id,
