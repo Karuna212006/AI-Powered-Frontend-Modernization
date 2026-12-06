@@ -507,6 +507,54 @@ describe("EFTP Web Console", () => {
           ),
         );
       }
+      if (url.includes("/tests/cr-1")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              {
+                id: "tr-1",
+                organization_id: "org-1",
+                project_id: "proj-1",
+                change_request_id: "cr-1",
+                cycle_id: "cyc-1",
+                suite_type: "accessibility",
+                status: "passed",
+                summary_json: { log_excerpt: "0 accessibility issues found." },
+                duration_ms: 14,
+                created_at: "2026-12-06T00:00:00Z",
+                artifacts: [],
+              },
+            ]),
+            { status: 200 },
+          ),
+        );
+      }
+      if (url.includes("/comparisons/cr-1")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              {
+                id: "vc-1",
+                change_request_id: "cr-1",
+                cycle_id: "cyc-1",
+                viewport: "desktop",
+                width: 1440,
+                height: 900,
+                baseline_object_key: "org-1/base.png",
+                modified_object_key: "org-1/mod.png",
+                diff_object_key: "org-1/diff.png",
+                pixel_diff_ratio: 0.032,
+                threshold: 0.05,
+                layout_metrics: { capture_mode: "structural_layout_preview" },
+                passed: true,
+                notes: null,
+                created_at: "2026-12-06T00:00:00Z",
+              },
+            ]),
+            { status: 200 },
+          ),
+        );
+      }
       return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
     });
 
@@ -515,6 +563,10 @@ describe("EFTP Web Console", () => {
     expect(await screen.findByText("Code Diff Viewer (Monaco)")).toBeInTheDocument();
     expect(await screen.findByText(/src\/components\/Sidebar\.tsx \(\+3\/-0\)/)).toBeInTheDocument();
     expect(screen.getByText(/data-collapsed=\{false\}/)).toBeInTheDocument();
+    expect(await screen.findByText("Test Reports")).toBeInTheDocument();
+    expect(await screen.findByText("accessibility")).toBeInTheDocument();
+    expect(await screen.findByText("Visual Comparison")).toBeInTheDocument();
+    expect(await screen.findByText(/1440×900/)).toBeInTheDocument();
 
     vi.restoreAllMocks();
   });

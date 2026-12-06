@@ -11,6 +11,7 @@ from app.modules.projects.models import Project, ProjectPolicy
 from app.modules.repo_intel.models import Component
 from app.modules.repositories.models import Repository
 from app.modules.requirements.models import ChangeRequest, ModelUsage
+from app.modules.testing.models import TestRun
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
@@ -126,6 +127,23 @@ def get_dashboard_summary(
         or 0
     )
     total_cost = db.scalar(select(func.sum(ModelUsage.estimated_cost_usd)).where(ModelUsage.organization_id == org_id))
+    executed_tests = (
+        db.scalar(
+            select(func.count())
+            .select_from(TestRun)
+            .where(TestRun.organization_id == org_id, TestRun.status.in_(["passed", "failed"]))
+        )
+        or 0
+    )
+    passed_tests = (
+        db.scalar(
+            select(func.count())
+            .select_from(TestRun)
+            .where(TestRun.organization_id == org_id, TestRun.status == "passed")
+        )
+        or 0
+    )
+    test_success_rate = round((passed_tests / executed_tests) * 100.0, 1) if executed_tests > 0 else None
 
     return DashboardSummary(
         organization_id=str(org_id),
@@ -139,7 +157,7 @@ def get_dashboard_summary(
         active_transformations_count=active_transformations_count,
         completed_transformations_count=completed_transformations_count,
         pending_approvals_count=0,
-        test_success_rate=None,
+        test_success_rate=test_success_rate,
         avg_transformation_duration_seconds=None,
         model_cost_usd=float(total_cost) if total_cost is not None else None,
         module_statuses=[
@@ -188,8 +206,11 @@ def get_dashboard_summary(
             ModuleStatus(
                 module="Testing, Visual Diff & Human PR Approval",
                 phase="Phase 7–8",
-                available=False,
-                detail="Scheduled for Phases 7–8.",
+                available=True,
+                detail=(
+                    "Test execution & multi-viewport visual diff operational (Phase 7); "
+                    "GitHub PR & SHA-bound approval scheduled for Phase 8."
+                ),
             ),
         ],
     )

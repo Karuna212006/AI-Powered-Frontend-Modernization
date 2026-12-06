@@ -13,8 +13,11 @@ from app.modules.projects.router import router as projects_router
 from app.modules.repo_intel.router import router as components_router
 from app.modules.repositories.router import router as repositories_router
 from app.modules.requirements.router import router as requirements_router
+from app.modules.testing.router import router as tests_router
 from app.modules.transformation.router import router as transformations_router
 from app.modules.transformation.router import security_router
+from app.modules.visual.router import artifacts_router
+from app.modules.visual.router import router as comparisons_router
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(auth_router)
@@ -27,6 +30,9 @@ api_v1_router.include_router(components_router)
 api_v1_router.include_router(figma_router)
 api_v1_router.include_router(requirements_router)
 api_v1_router.include_router(transformations_router)
+api_v1_router.include_router(tests_router)
+api_v1_router.include_router(comparisons_router)
+api_v1_router.include_router(artifacts_router)
 api_v1_router.include_router(security_router)
 api_v1_router.include_router(mcp_router)
 api_v1_router.include_router(analytics_router)

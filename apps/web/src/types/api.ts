@@ -531,3 +531,61 @@ export interface TransformationExecutionResponse {
   security_events: SecurityEventRead[];
   artifacts: ExecutionArtifactRead[];
 }
+
+export interface TestArtifactRead {
+  id: string;
+  test_run_id: string;
+  name: string;
+  object_key: string;
+  content_type: string;
+  byte_size: number;
+  created_at: string;
+}
+
+export interface TestRunRead {
+  id: string;
+  organization_id: string;
+  project_id: string;
+  change_request_id: string;
+  cycle_id: string;
+  suite_type: string;
+  status: string;
+  summary_json: Record<string, unknown>;
+  duration_ms: number;
+  created_at: string;
+  artifacts: TestArtifactRead[];
+}
+
+export interface TestExecutionSummaryResponse {
+  change_request_id: string;
+  cycle_id: string;
+  status: string;
+  all_passed: boolean;
+  runs: TestRunRead[];
+}
+
+export interface VisualComparisonRead {
+  id: string;
+  change_request_id: string;
+  cycle_id: string;
+  viewport: string;
+  width: number;
+  height: number;
+  baseline_object_key: string;
+  modified_object_key: string;
+  diff_object_key: string;
+  pixel_diff_ratio: number;
+  threshold: number;
+  layout_metrics: Record<string, unknown>;
+  passed: boolean;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface VisualComparisonSummaryResponse {
+  change_request_id: string;
+  cycle_id: string;
+  status: string;
+  all_passed: boolean;
+  comparisons: VisualComparisonRead[];
+}

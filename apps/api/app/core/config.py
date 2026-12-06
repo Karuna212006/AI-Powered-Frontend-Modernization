@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     artifact_root: str = "./data/artifacts"
     sandbox_mode: str = "auto"  # auto | gvisor | docker | local_isolated
     sandbox_timeout_seconds: int = 120
+    visual_diff_threshold: float = 0.05
 
     @field_validator("cors_origins", mode="before")
     @classmethod

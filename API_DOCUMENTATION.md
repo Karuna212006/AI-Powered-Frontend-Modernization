@@ -104,3 +104,12 @@ Interactive OpenAPI documentation is served by FastAPI at `/docs` and `/api/v1/o
 - `POST /transformations/{change_request_id}/execute` — Execute bounded transformation cycle (1..`max_cycles`) using `ts-morph` AST transformer inside isolated sandbox workspace, validate resulting Git tree/diff via Frontend-Only Security Gate, store artifacts & `FileChange` patches, or record `SecurityEvent` and revert on violation
 - `GET /transformations/{change_request_id}/changes` — Retrieve per-file `original_content`, `modified_content`, additions/deletions, and policy status for Monaco Diff Viewer
 - `GET /security/events` — Paginated frontend-only security violation events (`reviewer`+)
+
+## Phase 7 Endpoints (`/api/v1`)
+
+### Testing, Visual Comparison & Artifacts (`/tests`, `/comparisons`, `/artifacts`)
+- `POST /tests/{change_request_id}/run` — Execute `TestingEngine` (`typecheck`, `lint`, `build`, `unit_tests`, `playwright`, `storybook`, `accessibility`) inside transformed sandbox, record `TestRun` & `TestArtifact` logs, transition to `Visual validation` or `Repairing`
+- `GET /tests/{change_request_id}` — List test suite results and log artifact metadata
+- `POST /comparisons/{change_request_id}/run` — Execute multi-viewport (`desktop`, `tablet`, `mobile`) visual & pixel comparison via Pillow with antialiasing tolerance, store PNG artifacts, transition to `Awaiting review` or `Repairing`
+- `GET /comparisons/{change_request_id}` — List viewport visual comparisons
+- `GET /artifacts/content?key=...` — Tenant-verified artifact byte retrieval (`image/png`, diffs, logs)
