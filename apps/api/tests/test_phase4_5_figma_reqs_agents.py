@@ -255,8 +255,7 @@ def test_figma_extraction_requirement_impact_planning_and_mcp(phase45_client: Te
             "figma_reference_id": ref_data["id"],
             "title": "Redesign dashboard sidebar",
             "description": (
-                "Make the existing dashboard sidebar collapsible, improve spacing, "
-                "and support mobile responsiveness."
+                "Make the existing dashboard sidebar collapsible, improve spacing, and support mobile responsiveness."
             ),
             "target_component_names": ["Sidebar"],
             "acceptance_criteria": ["Works on desktop and mobile", "Existing navigation remains functional"],

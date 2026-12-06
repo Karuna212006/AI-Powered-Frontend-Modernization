@@ -70,8 +70,7 @@ SPECIALIZED_AGENTS: list[AgentDefinition] = [
         id=AgentId.IMPACT_ANALYSIS,
         role="Impact Analysis Agent",
         description=(
-            "Traverses component dependency graphs to identify affected consumers, tests, "
-            "and regression risks."
+            "Traverses component dependency graphs to identify affected consumers, tests, and regression risks."
         ),
         can_write_sandbox=False,
         allowed_mcp_tools=[
@@ -183,7 +182,9 @@ def validate_paths_against_policy(paths: list[str], policy: ProjectPolicy | None
 
     violations: list[str] = []
     for raw in paths:
-        norm = raw.replace("\\", "/").lstrip("./")
+        norm = raw.replace("\\", "/")
+        while norm.startswith("./"):
+            norm = norm[2:]
         if ".." in PurePosixPath(norm).parts or norm.startswith("/"):
             violations.append(f"Path traversal or absolute path blocked: {raw}")
             continue

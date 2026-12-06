@@ -1,7 +1,7 @@
 # Project Implementation Checklist & Workflow Monitor
 
 **Last Updated:** 2026-12-06
-**Active Phase:** Phase 5 — Completed (Ready for Phase 6)
+**Active Phase:** Phase 6 — Completed (Ready for Phase 7)
 
 Use this document to track every implemented feature, test status, architectural decision, external dependency, and known limitation. A module is marked `[x]` only after implementation, tests, and documentation are verified.
 
@@ -17,7 +17,7 @@ Use this document to track every implemented feature, test status, architectural
 | **Phase 3** | Repository Intelligence | **Completed** | Framework adapters, AST component/props/dependency discovery, Component Explorer UI |
 | **Phase 4** | Requirements & Figma | **Completed** | Requirement understanding engine, Figma API/MCP, token extraction, impact analysis |
 | **Phase 5** | MCP & AI Agents | **Completed** | 6 isolated MCP modules, LiteLLM gateway, 8 typed agents, Temporal workflow |
-| **Phase 6** | Code Transformation | Pending | gVisor/Docker sandbox, `ts-morph`/`jscodeshift` transforms, frontend-only security gate |
+| **Phase 6** | Code Transformation | **Completed** | gVisor/Docker sandbox, `ts-morph`/`jscodeshift` transforms, frontend-only security gate |
 | **Phase 7** | Testing & Visual Validation | Pending | Typecheck/lint/build/unit/Playwright/Storybook/a11y + responsive screenshot comparison |
 | **Phase 8** | PR & Human Review | Pending | Branch/commit/PR generation, SHA-bound approval gate, feedback cycles |
 | **Phase 9** | Enterprise Hardening | Pending | Postgres RLS, OTel/Prometheus/Grafana/Langfuse, cost/token budgets, load tests |
@@ -88,9 +88,16 @@ Use this document to track every implemented feature, test status, architectural
 - [x] Temporal Workflow ([temporal_workflow.py](apps/api/app/modules/workflows/temporal_workflow.py)): `FrontendTransformationWorkflow` with 15 states, signals, queries, and cycle/repair tracking
 - [x] Frontend UI: [FigmaPage.tsx](apps/web/src/features/figma/FigmaPage.tsx) and [TransformationsPage.tsx](apps/web/src/features/transformations/TransformationsPage.tsx)
 
-### Phase 6–9: Planned Modules (Pending)
-- [ ] **Phase 6:** Isolated Docker/gVisor sandbox runner, AST codemod transformation engine, Git diff & tree frontend-only security enforcement gate
-- [ ] **Phase 7:** Sandbox test runner (`tsc`, ESLint, build, Vitest, Playwright, Storybook, Axe), visual screenshot capture & pixel/layout diff engine, Monaco diff & visual comparison UI
+### Phase 6: Code Transformation & Security Gate (Completed)
+- [x] `packages/code-transformer`: `ts-morph` & `jscodeshift`-backed AST transformer supporting component modification (state hook injection, JSX responsive/accessibility attributes), typed component creation, syntax validation, and path traversal rejection
+- [x] Alembic migration (`20261206_0005_phase6_transformation_security.py`) for `file_changes`, `execution_artifacts`, and `security_events`
+- [x] `ArtifactStorageService` ([storage.py](apps/api/app/core/storage.py)) for out-of-DB patch and log storage with SHA-256 checksums
+- [x] Frontend-Only Policy Gate ([policy_enforcer.py](apps/api/app/modules/security_gate/policy_enforcer.py)): Inspects actual Git tree/diff (new, modified, deleted, renamed, symlinks, path traversal, package manifests, lockfiles, build configs, `.github/workflows`, `.env*` secrets)
+- [x] Isolated `SandboxRunner` ([runner.py](apps/api/app/modules/sandbox/runner.py)): Supports Docker/gVisor (`runsc`) container isolation and scrubbed-environment local isolated execution, automatically reverting unauthorized edits
+- [x] Phase 6 API & UI: `/api/v1/transformations/{id}/execute`, `/changes`, `/api/v1/security/events`, Monaco Diff Viewer ([CodeDiffViewer.tsx](apps/web/src/components/ui/CodeDiffViewer.tsx)), and Security Violations table in [GovernancePage.tsx](apps/web/src/features/governance/GovernancePage.tsx)
+
+### Phase 7–9: Planned Modules (Pending)
+- [ ] **Phase 7:** Sandbox test runner (`tsc`, ESLint, build, Vitest, Playwright, Storybook, Axe), visual screenshot capture & pixel/layout diff engine, test report & visual comparison UI
 - [ ] **Phase 8:** GitHub branch/commit/PR creation service, SHA-bound approval workflow, change-request feedback loop (Cycles 1–3)
 - [ ] **Phase 9:** PostgreSQL Row-Level Security policies, Prometheus/Grafana dashboards, OpenTelemetry & Langfuse instrumentation, cost/token budget enforcement, CI/CD GitHub Actions workflows
 
@@ -135,3 +142,6 @@ Use this document to track every implemented feature, test status, architectural
 | 2026-12-05 | Phase 3 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (4/4 tests) | Verified `ComponentsPage` Component Explorer UI and `@xyflow/react` dependency graph bundle |
 | 2026-12-06 | Phase 4 & 5 Backend checks & tests | `ruff check . && mypy app && pytest -v` | Passed (9/9 tests) | 68 files checked; verified Figma token encryption & node extraction, requirement ambiguity/out-of-scope checks, BFS impact graph, policy-validated plan, MCP gateway & 8 agents |
 | 2026-12-06 | Phase 4 & 5 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (5/5 tests) | Verified `TransformationsPage` planning & agent registry UI and production Vite bundle |
+| 2026-12-06 | Phase 6 Code Transformer (`packages/code-transformer`) | `npm test && npm run build` | Passed (2/2 tests) | Verified `ts-morph` component modification, typed component creation, and path traversal guard |
+| 2026-12-06 | Phase 6 Backend checks & tests | `ruff check . && mypy app && pytest -v` | Passed (11/11 tests) | 77 files checked; verified frontend-only security gate (blocking backend, `package.json`, `.github/workflows`, deletions), sandbox AST execution, bounded cycles, and artifact storage |
+| 2026-12-06 | Phase 6 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (6/6 tests) | Verified `CodeDiffViewer` (Monaco wrapper), `TransformationsPage` execution UI, and Governance security events |

@@ -15,6 +15,7 @@ from app.modules.requirements.models import (
     TransformationPlan,
     WorkflowEvent,
 )
+from app.modules.transformation.models import ExecutionArtifact, FileChange, SecurityEvent
 
 __all__ = [
     "AuditLog",
@@ -23,9 +24,11 @@ __all__ = [
     "Component",
     "ComponentDependency",
     "DesignToken",
+    "ExecutionArtifact",
     "ExecutionJob",
     "FigmaConnection",
     "FigmaDesignReference",
+    "FileChange",
     "IntegrationConnection",
     "ModelUsage",
     "Organization",
@@ -36,6 +39,7 @@ __all__ = [
     "Repository",
     "RepositoryFile",
     "RepositorySnapshot",
+    "SecurityEvent",
     "Team",
     "TeamMember",
     "TransformationCycle",

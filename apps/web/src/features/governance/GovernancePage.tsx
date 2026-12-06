@@ -12,6 +12,7 @@ import type {
   OrganizationMemberRead,
   PaginatedResponse,
   Role,
+  SecurityEventRead,
   TeamRead,
 } from "@/types/api";
 
@@ -46,6 +47,11 @@ export function GovernancePage() {
   const auditQuery = useQuery({
     queryKey: ["audit-logs"],
     queryFn: () => apiRequest<PaginatedResponse<AuditLogRead>>("/audit-logs?limit=25&offset=0"),
+  });
+
+  const securityEventsQuery = useQuery({
+    queryKey: ["security-events"],
+    queryFn: () => apiRequest<PaginatedResponse<SecurityEventRead>>("/security/events?limit=25&offset=0"),
   });
 
   const addMemberMutation = useMutation({
@@ -261,6 +267,50 @@ export function GovernancePage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Frontend-Only Security Violations</CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          {securityEventsQuery.isLoading ? (
+            <div className="p-4">
+              <Skeleton className="h-24" />
+            </div>
+          ) : !securityEventsQuery.data?.items.length ? (
+            <p className="px-4 py-6 text-center text-xs text-ink-muted">
+              No frontend-only security violations recorded.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-border bg-surface-subtle text-ink-muted">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Timestamp</th>
+                    <th className="px-4 py-2.5 font-medium">Severity</th>
+                    <th className="px-4 py-2.5 font-medium">Event</th>
+                    <th className="px-4 py-2.5 font-medium">Violated Path</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {securityEventsQuery.data.items.map((ev) => (
+                    <tr key={ev.id}>
+                      <td className="whitespace-nowrap px-4 py-2 font-mono text-ink-muted">
+                        {new Date(ev.created_at).toLocaleString()}
+                      </td>
+                      <td className="px-4 py-2">
+                        <Badge tone="danger">{ev.severity}</Badge>
+                      </td>
+                      <td className="px-4 py-2 font-mono text-ink">{ev.event_type}</td>
+                      <td className="px-4 py-2 font-mono text-danger">{ev.violated_path || "-"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

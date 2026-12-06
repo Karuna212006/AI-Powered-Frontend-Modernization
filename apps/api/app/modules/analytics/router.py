@@ -177,12 +177,12 @@ def get_dashboard_summary(
                 ),
             ),
             ModuleStatus(
-                module="AI Agents, MCP Gateway & Temporal Workflows",
-                phase="Phase 5",
+                module="AI Agents, MCP Gateway, Sandbox & AST Transformation",
+                phase="Phase 5–6",
                 available=True,
                 detail=(
-                    "Operational for planning, 6-module MCP registry, LiteLLM gateway, and Temporal "
-                    "workflow definition (sandbox execution in Phase 6)."
+                    "Operational with isolated sandbox execution, ts-morph AST code transformation, "
+                    "and frontend-only Git tree security enforcement."
                 ),
             ),
             ModuleStatus(

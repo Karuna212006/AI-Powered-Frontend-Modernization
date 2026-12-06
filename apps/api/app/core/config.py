@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     temporal_host: str | None = None
     temporal_namespace: str = "default"
 
+    # Sandbox & Object Storage (Phase 6)
+    artifact_root: str = "./data/artifacts"
+    sandbox_mode: str = "auto"  # auto | gvisor | docker | local_isolated
+    sandbox_timeout_seconds: int = 120
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: str | list[str]) -> list[str]:

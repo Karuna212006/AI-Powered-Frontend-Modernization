@@ -478,3 +478,56 @@ export interface AgentDefinition {
   allowed_mcp_tools: string[];
   implemented_phase: string;
 }
+
+export interface FileChangeRead {
+  id: string;
+  cycle_id: string;
+  change_request_id: string;
+  file_path: string;
+  change_type: string;
+  additions: number;
+  deletions: number;
+  diff_object_key: string;
+  original_content: string;
+  modified_content: string;
+  policy_status: string;
+  created_at: string;
+}
+
+export interface ExecutionArtifactRead {
+  id: string;
+  change_request_id: string;
+  cycle_id: string;
+  artifact_type: string;
+  object_key: string;
+  content_type: string;
+  byte_size: number;
+  sha256: string;
+  created_at: string;
+}
+
+export interface SecurityEventRead {
+  id: string;
+  organization_id: string;
+  project_id: string | null;
+  change_request_id: string | null;
+  severity: string;
+  event_type: string;
+  violated_path: string | null;
+  details_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface TransformationExecutionResponse {
+  change_request_id: string;
+  cycle_id: string;
+  cycle_number: number;
+  status: string;
+  isolation_mode: string;
+  branch_name: string;
+  commit_sha: string | null;
+  policy_passed: boolean;
+  file_changes: FileChangeRead[];
+  security_events: SecurityEventRead[];
+  artifacts: ExecutionArtifactRead[];
+}

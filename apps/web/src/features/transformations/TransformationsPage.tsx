@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Bot, CheckCircle2, Cpu, ShieldAlert, ShieldCheck, Wand2 } from "lucide-react";
+import { AlertTriangle, Bot, CheckCircle2, Cpu, Play, ShieldAlert, ShieldCheck, Wand2 } from "lucide-react";
 import { apiRequest, ApiError } from "@/api/client";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { CodeDiffViewer } from "@/components/ui/CodeDiffViewer";
 import { EmptyState, Skeleton } from "@/components/ui/States";
 import { useToastStore } from "@/components/ui/Toast";
 import type {
@@ -13,11 +14,13 @@ import type {
   ChangeRequestRead,
   ComponentSummaryRead,
   FigmaDesignReferenceRead,
+  FileChangeRead,
   MCPToolDefinition,
   PaginatedResponse,
   ProjectRead,
   RepositoryRead,
   RepositorySnapshotRead,
+  TransformationExecutionResponse,
 } from "@/types/api";
 
 export function TransformationsPage() {
@@ -34,6 +37,8 @@ export function TransformationsPage() {
   const [constraintsText, setConstraintsText] = useState("Preserve routes and permissions");
   const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"requests" | "agents">("requests");
+  const [selectedFileChangeId, setSelectedFileChangeId] = useState<string | null>(null);
+  const [cycleFeedback, setCycleFeedback] = useState("");
 
   const projectsQuery = useQuery({
     queryKey: ["projects"],
@@ -98,6 +103,40 @@ export function TransformationsPage() {
   const llmStatusQuery = useQuery({
     queryKey: ["llm-status"],
     queryFn: () => apiRequest<{ configured: boolean; default_model: string }>("/mcp/llm-status"),
+  });
+
+  const fileChangesQuery = useQuery({
+    queryKey: ["transformation-changes", selectedId],
+    queryFn: () => apiRequest<FileChangeRead[]>(`/transformations/${selectedId}/changes`),
+    enabled: Boolean(selectedId),
+  });
+
+  const executeMutation = useMutation({
+    mutationFn: (requestId: string) =>
+      apiRequest<TransformationExecutionResponse>(`/transformations/${requestId}/execute`, {
+        method: "POST",
+        body: JSON.stringify({ cycle_feedback: cycleFeedback.trim() || null }),
+      }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["change-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["change-request-detail", res.change_request_id] });
+      queryClient.invalidateQueries({ queryKey: ["transformation-changes", res.change_request_id] });
+      queryClient.invalidateQueries({ queryKey: ["security-events"] });
+      setCycleFeedback("");
+      pushToast({
+        title: res.policy_passed
+          ? `Cycle ${res.cycle_number} applied (${res.file_changes.length} files changed)`
+          : "Security Gate blocked transformation",
+        tone: res.policy_passed ? "success" : "error",
+      });
+    },
+    onError: (err) => {
+      pushToast({
+        title: "Transformation execution failed",
+        description: err instanceof ApiError ? err.message : "Unexpected error",
+        tone: "error",
+      });
+    },
   });
 
   const createRequestMutation = useMutation({
@@ -532,8 +571,73 @@ export function TransformationsPage() {
                           </div>
                           <p className="flex items-center gap-1.5 pt-1 text-ink-muted">
                             <CheckCircle2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                            Plan ready for Phase 6 sandboxed AST transformation & Phase 7 testing/visual diff.
+                            Cycles completed: {detailQuery.data.cycles.length} / {detailQuery.data.max_cycles}
                           </p>
+
+                          {detailQuery.data.plans[0].policy_validated &&
+                          detailQuery.data.snapshot_id &&
+                          !["Cancelled", "Merged", "Approved", "Failed"].includes(detailQuery.data.status) ? (
+                            <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row">
+                              <input
+                                type="text"
+                                value={cycleFeedback}
+                                onChange={(e) => setCycleFeedback(e.target.value)}
+                                placeholder="Optional cycle refinement instruction..."
+                                aria-label="Cycle refinement instruction"
+                                className="flex-1 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs"
+                              />
+                              <Button
+                                size="sm"
+                                disabled={executeMutation.isPending}
+                                onClick={() => executeMutation.mutate(detailQuery.data!.id)}
+                              >
+                                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                                {executeMutation.isPending ? "Transforming in Sandbox..." : "Execute Sandbox Transformation"}
+                              </Button>
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+
+                      {fileChangesQuery.data?.length ? (
+                        <div className="space-y-3 rounded-md border border-border p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="font-semibold uppercase tracking-wide text-ink-muted">
+                              Code Diff Viewer (Monaco)
+                            </h3>
+                            <div className="flex flex-wrap gap-1.5">
+                              {fileChangesQuery.data.map((fc) => {
+                                const active =
+                                  (selectedFileChangeId || fileChangesQuery.data![0].id) === fc.id;
+                                return (
+                                  <button
+                                    key={fc.id}
+                                    type="button"
+                                    onClick={() => setSelectedFileChangeId(fc.id)}
+                                    className={`rounded border px-2 py-1 font-mono text-[11px] ${
+                                      active
+                                        ? "border-accent bg-blue-50 text-accent"
+                                        : "border-border bg-surface text-ink-muted"
+                                    }`}
+                                  >
+                                    {fc.file_path} (+{fc.additions}/-{fc.deletions})
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                          {(() => {
+                            const activeFc =
+                              fileChangesQuery.data.find((f) => f.id === selectedFileChangeId) ??
+                              fileChangesQuery.data[0];
+                            return (
+                              <CodeDiffViewer
+                                filePath={activeFc.file_path}
+                                original={activeFc.original_content}
+                                modified={activeFc.modified_content}
+                              />
+                            );
+                          })()}
                         </div>
                       ) : null}
                     </CardContent>

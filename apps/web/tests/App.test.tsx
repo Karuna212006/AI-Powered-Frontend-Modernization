@@ -352,4 +352,170 @@ describe("EFTP Web Console", () => {
 
     vi.restoreAllMocks();
   });
+
+  it("renders transformation diff viewer when file changes exist", async () => {
+    useAuthStore.getState().setSession({
+      access_token: "test-access-token",
+      refresh_token: "test-refresh-token",
+      token_type: "bearer",
+      expires_in_seconds: 1800,
+      active_organization_id: "org-1",
+      user: {
+        id: "user-1",
+        email: "alice@acme.dev",
+        full_name: "Alice Architect",
+        is_active: true,
+        created_at: "2026-12-06T00:00:00Z",
+      },
+      organizations: [
+        {
+          id: "org-1",
+          name: "Acme Frontend",
+          slug: "acme-frontend-123",
+          role: "organization_owner",
+        },
+      ],
+    });
+    window.history.pushState({}, "", "/transformations");
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/mcp/llm-status")) {
+        return Promise.resolve(new Response(JSON.stringify({ configured: false, default_model: "gpt-4o-mini" }), { status: 200 }));
+      }
+      if (url.includes("/projects")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              items: [
+                {
+                  id: "proj-1",
+                  organization_id: "org-1",
+                  name: "Portal",
+                  slug: "portal-1",
+                  description: null,
+                  default_framework: "react-ts-vite",
+                  status: "active",
+                  effective_role: "organization_owner",
+                  policy_confirmed: true,
+                  created_at: "2026-12-06T00:00:00Z",
+                  updated_at: "2026-12-06T00:00:00Z",
+                },
+              ],
+              total: 1,
+              limit: 50,
+              offset: 0,
+            }),
+            { status: 200 },
+          ),
+        );
+      }
+      if (url.endsWith("/requirements")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              {
+                id: "cr-1",
+                organization_id: "org-1",
+                project_id: "proj-1",
+                snapshot_id: "snap-1",
+                figma_reference_id: null,
+                title: "Collapsible Sidebar",
+                description: "Make sidebar collapsible",
+                target_component_names: ["Sidebar"],
+                acceptance_criteria: [],
+                constraints: [],
+                structured_spec: {},
+                ambiguities: [],
+                impact_analysis: {},
+                clarification_needed: false,
+                base_commit_sha: "abc1234",
+                status: "Testing",
+                temporal_workflow_id: "eftp-cr-1",
+                max_cycles: 3,
+                created_at: "2026-12-06T00:00:00Z",
+                updated_at: "2026-12-06T00:00:00Z",
+              },
+            ]),
+            { status: 200 },
+          ),
+        );
+      }
+      if (url.includes("/requirements/cr-1")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              id: "cr-1",
+              organization_id: "org-1",
+              project_id: "proj-1",
+              snapshot_id: "snap-1",
+              figma_reference_id: null,
+              title: "Collapsible Sidebar",
+              description: "Make sidebar collapsible",
+              target_component_names: ["Sidebar"],
+              acceptance_criteria: [],
+              constraints: [],
+              structured_spec: {},
+              ambiguities: [],
+              impact_analysis: { blast_radius_count: 1, regression_risk: "low" },
+              clarification_needed: false,
+              base_commit_sha: "abc1234",
+              status: "Testing",
+              temporal_workflow_id: "eftp-cr-1",
+              max_cycles: 3,
+              created_at: "2026-12-06T00:00:00Z",
+              updated_at: "2026-12-06T00:00:00Z",
+              plans: [
+                {
+                  id: "plan-1",
+                  change_request_id: "cr-1",
+                  cycle_number: 1,
+                  plan_json: { steps: [] },
+                  policy_validated: true,
+                  policy_violations: [],
+                  created_at: "2026-12-06T00:00:00Z",
+                },
+              ],
+              cycles: [{ id: "cyc-1", cycle_number: 1, status: "transformed", repair_attempts: 0, summary: "Done" }],
+              jobs: [],
+              events: [],
+            }),
+            { status: 200 },
+          ),
+        );
+      }
+      if (url.includes("/transformations/cr-1/changes")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              {
+                id: "fc-1",
+                cycle_id: "cyc-1",
+                change_request_id: "cr-1",
+                file_path: "src/components/Sidebar.tsx",
+                change_type: "modified",
+                additions: 3,
+                deletions: 0,
+                diff_object_key: "key-1",
+                original_content: "export function Sidebar() { return <aside />; }",
+                modified_content: "export function Sidebar() { return <aside data-collapsed={false} />; }",
+                policy_status: "allowed",
+                created_at: "2026-12-06T00:00:00Z",
+              },
+            ]),
+            { status: 200 },
+          ),
+        );
+      }
+      return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
+    });
+
+    render(<App />);
+
+    expect(await screen.findByText("Code Diff Viewer (Monaco)")).toBeInTheDocument();
+    expect(await screen.findByText(/src\/components\/Sidebar\.tsx \(\+3\/-0\)/)).toBeInTheDocument();
+    expect(screen.getByText(/data-collapsed=\{false\}/)).toBeInTheDocument();
+
+    vi.restoreAllMocks();
+  });
 });

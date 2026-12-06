@@ -97,3 +97,10 @@ Interactive OpenAPI documentation is served by FastAPI at `/docs` and `/api/v1/o
 - `GET /mcp/agents` — List the 8 specialized Pydantic-typed agents and their tool permissions
 - `GET /mcp/llm-status` — LiteLLM gateway configuration status
 - `POST /mcp/invoke` — Controlled, audited invocation of authorized MCP tools (e.g., `transformation.validate_paths`, `repo_analysis.list_components`)
+
+## Phase 6 Endpoints (`/api/v1`)
+
+### Sandboxed Transformation & Security Enforcement (`/transformations`, `/security`)
+- `POST /transformations/{change_request_id}/execute` — Execute bounded transformation cycle (1..`max_cycles`) using `ts-morph` AST transformer inside isolated sandbox workspace, validate resulting Git tree/diff via Frontend-Only Security Gate, store artifacts & `FileChange` patches, or record `SecurityEvent` and revert on violation
+- `GET /transformations/{change_request_id}/changes` — Retrieve per-file `original_content`, `modified_content`, additions/deletions, and policy status for Monaco Diff Viewer
+- `GET /security/events` — Paginated frontend-only security violation events (`reviewer`+)
