@@ -328,3 +328,153 @@ export interface DesignTokenRead {
   value: string;
   source_path: string;
 }
+
+export interface FigmaConnectionRead {
+  id: string;
+  organization_id: string;
+  account_name: string;
+  account_email: string | null;
+  status: string;
+  created_at: string;
+}
+
+export interface FigmaNodeSummary {
+  id: string;
+  name: string;
+  type: string;
+}
+
+export interface FigmaFileInspectResponse {
+  file_key: string;
+  file_name: string;
+  nodes: FigmaNodeSummary[];
+}
+
+export interface FigmaDesignReferenceRead {
+  id: string;
+  organization_id: string;
+  project_id: string;
+  figma_connection_id: string | null;
+  file_key: string;
+  file_name: string;
+  node_id: string | null;
+  node_name: string | null;
+  screenshot_url: string | null;
+  extracted_spec: {
+    node_name?: string;
+    colors?: string[];
+    typography?: Array<Record<string, unknown>>;
+    spacing?: Array<Record<string, unknown>>;
+    layout_properties?: Array<Record<string, unknown>>;
+    uncertainties?: string[];
+  };
+  mapped_components: Array<{
+    figma_node_id: string;
+    figma_node_name: string;
+    component_name: string | null;
+    file_path: string | null;
+    confidence: string;
+    uncertain: boolean;
+  }>;
+  created_at: string;
+}
+
+export interface ChangeRequestRead {
+  id: string;
+  organization_id: string;
+  project_id: string;
+  snapshot_id: string | null;
+  figma_reference_id: string | null;
+  title: string;
+  description: string;
+  target_component_names: string[];
+  acceptance_criteria: string[];
+  constraints: string[];
+  structured_spec: {
+    objective?: string;
+    target_components?: string[];
+    visual_changes?: string[];
+    behavioral_changes?: string[];
+    preserve?: string[];
+    acceptance_criteria?: string[];
+    risk_level?: string;
+    ambiguities?: string[];
+    conflicts?: string[];
+    out_of_scope_flags?: string[];
+    clarification_questions?: string[];
+    analysis_source?: string;
+  };
+  ambiguities: string[];
+  impact_analysis: {
+    directly_affected?: Array<{ id: string; name: string; file_path: string; category: string }>;
+    upstream_consumers?: Array<{ id: string; name: string; file_path: string; category: string }>;
+    downstream_dependencies?: Array<{ id: string; name: string; file_path: string; category: string }>;
+    shared_component_risks?: string[];
+    affected_test_files?: string[];
+    blast_radius_count?: number;
+    regression_risk?: string;
+  };
+  clarification_needed: boolean;
+  base_commit_sha: string | null;
+  status: string;
+  temporal_workflow_id: string | null;
+  max_cycles: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TransformationPlanRead {
+  id: string;
+  change_request_id: string;
+  cycle_number: number;
+  plan_json: {
+    objective?: string;
+    strategy?: string;
+    steps?: Array<{
+      step_order: number;
+      action: string;
+      target_component: string;
+      target_file_path: string;
+      rationale: string;
+    }>;
+    verification_checks?: string[];
+  };
+  policy_validated: boolean;
+  policy_violations: string[];
+  created_at: string;
+}
+
+export interface ExecutionJobRead {
+  id: string;
+  cycle_id: string;
+  agent_name: string;
+  status: string;
+  output_summary: Record<string, unknown>;
+  error_message: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface ChangeRequestDetailRead extends ChangeRequestRead {
+  plans: TransformationPlanRead[];
+  cycles: Array<{ id: string; cycle_number: number; status: string; repair_attempts: number; summary: string | null }>;
+  jobs: ExecutionJobRead[];
+  events: Array<{ id: string; event_type: string; payload_json: Record<string, unknown>; created_at: string }>;
+}
+
+export interface MCPToolDefinition {
+  server: string;
+  name: string;
+  description: string;
+  read_only: boolean;
+  implemented_phase: string;
+}
+
+export interface AgentDefinition {
+  id: string;
+  role: string;
+  description: string;
+  can_write_sandbox: boolean;
+  allowed_mcp_tools: string[];
+  implemented_phase: string;
+}

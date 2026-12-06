@@ -75,3 +75,25 @@ Interactive OpenAPI documentation is served by FastAPI at `/docs` and `/api/v1/o
 - `GET /components/{component_id}` — Detailed component metadata (props, hooks, styles, test files, child dependencies, parent usages, `is_shared`, `last_commit_sha`)
 - `GET /components/snapshots/{snapshot_id}/graph` — Directed component dependency graph nodes and edges
 - `GET /components/snapshots/{snapshot_id}/tokens` — Extracted CSS/theme design tokens
+
+## Phase 4 & Phase 5 Endpoints (`/api/v1`)
+
+### Figma Integration (`/figma`)
+- `GET /figma/connections` — List organization Figma connections (tokens encrypted at rest, never returned)
+- `POST /figma/connections` — Verify token via Figma `/v1/me` and store encrypted connection (`organization_admin`+)
+- `DELETE /figma/connections/{connection_id}` — Disconnect Figma workspace
+- `GET /figma/connections/{connection_id}/files/{file_key}` — Inspect file pages/frames/nodes
+- `POST /figma/references` — Extract palette, typography, spacing, layout, and component mappings with uncertainty flags
+- `GET /figma/references` — List extracted Figma design references
+
+### Requirement Processing, Impact Analysis & Planning (`/requirements`)
+- `POST /requirements` — Execute Agents 1–4 (Repo Context, Requirement Understanding, Impact Graph BFS, Policy-Validated Transformation Plan) and create `ChangeRequest` + `TransformationCycle` + `ExecutionJob`s
+- `GET /requirements` — List change requests scoped to authorized projects
+- `GET /requirements/{request_id}` — Detailed change request with plans, cycles, jobs, and workflow events
+- `POST /requirements/{request_id}/cancel` — Cancel change request workflow
+
+### MCP Gateway & Agent Registry (`/mcp`)
+- `GET /mcp/tools` — List registered MCP tools across `github`, `repo_analysis`, `figma`, `transformation`, `testing`, `review`
+- `GET /mcp/agents` — List the 8 specialized Pydantic-typed agents and their tool permissions
+- `GET /mcp/llm-status` — LiteLLM gateway configuration status
+- `POST /mcp/invoke` — Controlled, audited invocation of authorized MCP tools (e.g., `transformation.validate_paths`, `repo_analysis.list_components`)

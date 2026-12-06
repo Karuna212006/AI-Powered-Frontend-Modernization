@@ -5,10 +5,12 @@ import { Toaster } from "@/components/ui/Toast";
 import { AuthPage } from "@/features/auth/AuthPage";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { ComponentsPage } from "@/features/components/ComponentsPage";
+import { FigmaPage } from "@/features/figma/FigmaPage";
 import { GovernancePage } from "@/features/governance/GovernancePage";
 import { ProjectDetailPage } from "@/features/projects/ProjectDetailPage";
 import { ProjectsPage } from "@/features/projects/ProjectsPage";
 import { RepositoriesPage } from "@/features/repositories/RepositoriesPage";
+import { TransformationsPage } from "@/features/transformations/TransformationsPage";
 import { ModuleRoadmapPage } from "@/features/upcoming/ModuleRoadmapPage";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -49,36 +51,8 @@ export function AppRoutes() {
         <Route path="governance" element={<GovernancePage />} />
         <Route path="repositories" element={<RepositoriesPage />} />
         <Route path="components" element={<ComponentsPage />} />
-        <Route
-          path="figma"
-          element={
-            <ModuleRoadmapPage
-              title="Figma Integration"
-              phase="Phase 4"
-              summary="Connect authorized Figma workspaces, select frames/nodes, and extract design tokens and layout specifications."
-              requirements={[
-                "Official Figma API + Figma MCP tool integration",
-                "Color, typography, spacing, and variable token extraction",
-                "Design-to-component mapping confidence checks",
-              ]}
-            />
-          }
-        />
-        <Route
-          path="transformations"
-          element={
-            <ModuleRoadmapPage
-              title="Transformation Workspace"
-              phase="Phases 5–7"
-              summary="Orchestrate multi-agent AST transformations, sandboxed builds/tests, and visual screenshot comparisons across up to 3 bounded cycles."
-              requirements={[
-                "Temporal durable workflow + 8 specialized Pydantic agents",
-                "gVisor/Docker sandbox + frontend-only Git diff gate",
-                "Monaco diff viewer, test reports, and responsive visual comparison",
-              ]}
-            />
-          }
-        />
+        <Route path="figma" element={<FigmaPage />} />
+        <Route path="transformations" element={<TransformationsPage />} />
         <Route
           path="pull-requests"
           element={

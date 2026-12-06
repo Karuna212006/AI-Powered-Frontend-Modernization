@@ -1,7 +1,7 @@
 # Project Implementation Checklist & Workflow Monitor
 
-**Last Updated:** 2026-12-05
-**Active Phase:** Phase 3 — Completed (Ready for Phase 4)
+**Last Updated:** 2026-12-06
+**Active Phase:** Phase 5 — Completed (Ready for Phase 6)
 
 Use this document to track every implemented feature, test status, architectural decision, external dependency, and known limitation. A module is marked `[x]` only after implementation, tests, and documentation are verified.
 
@@ -15,8 +15,8 @@ Use this document to track every implemented feature, test status, architectural
 | **Phase 1** | Platform Foundation | **Completed** | Monorepo, FastAPI, Postgres/Alembic, Redis, Auth, Orgs/Teams/Projects/RBAC, React UI, Docker Compose |
 | **Phase 2** | GitHub Integration | **Completed** | GitHub App auth, repo listing, isolated clone & branch/commit service |
 | **Phase 3** | Repository Intelligence | **Completed** | Framework adapters, AST component/props/dependency discovery, Component Explorer UI |
-| **Phase 4** | Requirements & Figma | Pending | Requirement understanding engine, Figma API/MCP, token extraction, impact analysis |
-| **Phase 5** | MCP & AI Agents | Pending | 6 isolated MCP modules, LiteLLM gateway, 8 typed agents, Temporal workflow |
+| **Phase 4** | Requirements & Figma | **Completed** | Requirement understanding engine, Figma API/MCP, token extraction, impact analysis |
+| **Phase 5** | MCP & AI Agents | **Completed** | 6 isolated MCP modules, LiteLLM gateway, 8 typed agents, Temporal workflow |
 | **Phase 6** | Code Transformation | Pending | gVisor/Docker sandbox, `ts-morph`/`jscodeshift` transforms, frontend-only security gate |
 | **Phase 7** | Testing & Visual Validation | Pending | Typecheck/lint/build/unit/Playwright/Storybook/a11y + responsive screenshot comparison |
 | **Phase 8** | PR & Human Review | Pending | Branch/commit/PR generation, SHA-bound approval gate, feedback cycles |
@@ -80,9 +80,15 @@ Use this document to track every implemented feature, test status, architectural
 - [x] Phase 3 API (`/api/v1/components/*`, `/api/v1/components/snapshots/{id}/analyze`, `/graph`, `/tokens`)
 - [x] Component Explorer UI ([ComponentsPage.tsx](apps/web/src/features/components/ComponentsPage.tsx)): Framework stack banner, searchable component tree, props/hooks/tests/usages inspector, interactive `@xyflow/react` dependency graph, and design tokens view
 
-### Phase 4–9: Planned Modules (Pending)
-- [ ] **Phase 4:** Requirement processing agent/service, Figma OAuth/token connection, node/token extraction, impact graph analyzer
-- [ ] **Phase 5:** Controlled MCP server registry (`github`, `repo_analysis`, `figma`, `transformation`, `testing`, `review`), LiteLLM model gateway, 8 Pydantic-typed agents, Temporal workflow worker
+### Phase 4 & 5: Requirements, Figma, MCP, Agents & Temporal (Completed)
+- [x] Alembic migration (`20261205_0004_phase4_5_reqs_figma_agents.py`) for `figma_connections`, `figma_design_references`, `change_requests`, `transformation_plans`, `transformation_cycles`, `execution_jobs`, `workflow_events`, `model_usage`
+- [x] Figma Integration ([figma_client.py](apps/api/app/modules/figma/figma_client.py), [design_interpreter.py](apps/api/app/modules/figma/design_interpreter.py), [figma/router.py](apps/api/app/modules/figma/router.py)): Fernet-encrypted token storage, `/v1/me` verification, file/node extraction, palette/typography/spacing/layout spec, component confidence mapping with uncertainty reporting
+- [x] Requirement Understanding & Impact Analysis ([requirement_engine.py](apps/api/app/modules/requirements/requirement_engine.py), [impact_analyzer.py](apps/api/app/modules/requirements/impact_analyzer.py)): Structured spec, ambiguity/conflict/out-of-scope detection, BFS graph blast-radius analysis
+- [x] Controlled MCP Gateway & 8 Specialized Agents ([mcp/gateway.py](apps/api/app/modules/mcp/gateway.py), [agents/specialists.py](apps/api/app/modules/agents/specialists.py), [agents/llm_gateway.py](apps/api/app/modules/agents/llm_gateway.py)): 44-tool catalog across 6 MCP modules, explicit per-agent permissions, `ProjectPolicy` path validator, LiteLLM gateway with token budget & `model_usage` tracking
+- [x] Temporal Workflow ([temporal_workflow.py](apps/api/app/modules/workflows/temporal_workflow.py)): `FrontendTransformationWorkflow` with 15 states, signals, queries, and cycle/repair tracking
+- [x] Frontend UI: [FigmaPage.tsx](apps/web/src/features/figma/FigmaPage.tsx) and [TransformationsPage.tsx](apps/web/src/features/transformations/TransformationsPage.tsx)
+
+### Phase 6–9: Planned Modules (Pending)
 - [ ] **Phase 6:** Isolated Docker/gVisor sandbox runner, AST codemod transformation engine, Git diff & tree frontend-only security enforcement gate
 - [ ] **Phase 7:** Sandbox test runner (`tsc`, ESLint, build, Vitest, Playwright, Storybook, Axe), visual screenshot capture & pixel/layout diff engine, Monaco diff & visual comparison UI
 - [ ] **Phase 8:** GitHub branch/commit/PR creation service, SHA-bound approval workflow, change-request feedback loop (Cycles 1–3)
@@ -127,3 +133,5 @@ Use this document to track every implemented feature, test status, architectural
 | 2026-12-05 | Phase 3 AST Analyzer (`packages/repo-analyzer`) | `npm test && npm run build` | Passed (1/1 suite) | Verified `ts-morph` AST parsing of React/TS components, props, hooks, styles, test files, CSS variables, and dependency edges |
 | 2026-12-05 | Phase 3 Backend checks & tests | `ruff check . && mypy app && pytest -v` | Passed (7/7 tests) | 48 files checked; end-to-end snapshot clone -> `ts-morph` analysis -> dependency graph -> tokens -> tenant isolation |
 | 2026-12-05 | Phase 3 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (4/4 tests) | Verified `ComponentsPage` Component Explorer UI and `@xyflow/react` dependency graph bundle |
+| 2026-12-06 | Phase 4 & 5 Backend checks & tests | `ruff check . && mypy app && pytest -v` | Passed (9/9 tests) | 68 files checked; verified Figma token encryption & node extraction, requirement ambiguity/out-of-scope checks, BFS impact graph, policy-validated plan, MCP gateway & 8 agents |
+| 2026-12-06 | Phase 4 & 5 Frontend checks & build | `npm run typecheck && npm run lint && npm test && npm run build` | Passed (5/5 tests) | Verified `TransformationsPage` planning & agent registry UI and production Vite bundle |

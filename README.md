@@ -179,9 +179,9 @@ cd apps/web && npm run typecheck && npm run lint && npm test && npm run build
 - **Phase 1:** Monorepo, FastAPI + PostgreSQL/Alembic + Redis, Auth/JWT, Orgs/Teams/Projects/RBAC, React SaaS Shell, Docker Compose *(Completed)*
 - **Phase 2:** GitHub App integration, repo listing, secure cloning, branches, isolated workspaces *(Completed)*
 - **Phase 3:** Repository intelligence engine (AST React/TS discovery, props, dependency graph, component explorer) *(Completed)*
-- **Phase 4:** Requirement understanding engine, Figma OAuth/MCP extraction, design tokens, impact analysis *(Next)*
-- **Phase 5:** Controlled MCP gateway, LiteLLM gateway, 8 specialized Pydantic agents, Temporal workflows
-- **Phase 6:** Sandboxed code transformation (gVisor/Docker, `ts-morph`/`jscodeshift`), frontend-only policy enforcement
+- **Phase 4:** Requirement understanding engine, Figma OAuth/MCP extraction, design tokens, impact analysis *(Completed)*
+- **Phase 5:** Controlled MCP gateway, LiteLLM gateway, 8 specialized Pydantic agents, Temporal workflows *(Completed)*
+- **Phase 6:** Sandboxed code transformation (gVisor/Docker, `ts-morph`/`jscodeshift`), frontend-only policy enforcement *(Next)*
 - **Phase 7:** Testing & visual validation engine (`tsc`, ESLint, Vitest, Playwright, Storybook, Axe, pixel/layout diff)
 - **Phase 8:** GitHub PR creation, SHA-bound human approval workflow, review feedback cycles
 - **Phase 9:** Enterprise hardening (Postgres RLS, Prometheus/Grafana/OpenTelemetry/Langfuse, load tests, runbooks)

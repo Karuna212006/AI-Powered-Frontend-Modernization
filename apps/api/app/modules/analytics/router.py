@@ -10,6 +10,7 @@ from app.modules.organizations.models import OrganizationMember, Team
 from app.modules.projects.models import Project, ProjectPolicy
 from app.modules.repo_intel.models import Component
 from app.modules.repositories.models import Repository
+from app.modules.requirements.models import ChangeRequest, ModelUsage
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
@@ -94,6 +95,37 @@ def get_dashboard_summary(
     indexed_components_count = (
         db.scalar(select(func.count()).select_from(Component).where(Component.organization_id == org_id)) or 0
     )
+    active_transformations_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(ChangeRequest)
+            .where(
+                ChangeRequest.organization_id == org_id,
+                ChangeRequest.status.in_(
+                    [
+                        "Submitted",
+                        "Analyzing",
+                        "Planning",
+                        "Transforming",
+                        "Testing",
+                        "Visual validation",
+                        "Repairing",
+                        "Awaiting review",
+                    ]
+                ),
+            )
+        )
+        or 0
+    )
+    completed_transformations_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(ChangeRequest)
+            .where(ChangeRequest.organization_id == org_id, ChangeRequest.status.in_(["Approved", "Merged"]))
+        )
+        or 0
+    )
+    total_cost = db.scalar(select(func.sum(ModelUsage.estimated_cost_usd)).where(ModelUsage.organization_id == org_id))
 
     return DashboardSummary(
         organization_id=str(org_id),
@@ -104,12 +136,12 @@ def get_dashboard_summary(
         audit_events_count=audit_events_count,
         connected_repositories_count=connected_repositories_count,
         indexed_components_count=indexed_components_count,
-        active_transformations_count=0,
-        completed_transformations_count=0,
+        active_transformations_count=active_transformations_count,
+        completed_transformations_count=completed_transformations_count,
         pending_approvals_count=0,
         test_success_rate=None,
         avg_transformation_duration_seconds=None,
-        model_cost_usd=None,
+        model_cost_usd=float(total_cost) if total_cost is not None else None,
         module_statuses=[
             ModuleStatus(
                 module="Identity, Orgs, Projects & Policy Engine",
@@ -138,14 +170,20 @@ def get_dashboard_summary(
             ModuleStatus(
                 module="Figma Integration & Requirement Engine",
                 phase="Phase 4",
-                available=False,
-                detail="Scheduled for Phase 4.",
+                available=True,
+                detail=(
+                    "Operational with Figma token/node extraction, requirement ambiguity checks, "
+                    "and impact graph analysis."
+                ),
             ),
             ModuleStatus(
                 module="AI Agents, MCP Gateway & Temporal Workflows",
-                phase="Phase 5–6",
-                available=False,
-                detail="Scheduled for Phases 5–6.",
+                phase="Phase 5",
+                available=True,
+                detail=(
+                    "Operational for planning, 6-module MCP registry, LiteLLM gateway, and Temporal "
+                    "workflow definition (sandbox execution in Phase 6)."
+                ),
             ),
             ModuleStatus(
                 module="Testing, Visual Diff & Human PR Approval",

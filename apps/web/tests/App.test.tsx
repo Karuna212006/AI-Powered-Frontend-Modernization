@@ -303,4 +303,53 @@ describe("EFTP Web Console", () => {
 
     vi.restoreAllMocks();
   });
+
+  it("renders transformation planning and agent registry views", async () => {
+    useAuthStore.getState().setSession({
+      access_token: "test-access-token",
+      refresh_token: "test-refresh-token",
+      token_type: "bearer",
+      expires_in_seconds: 1800,
+      active_organization_id: "org-1",
+      user: {
+        id: "user-1",
+        email: "alice@acme.dev",
+        full_name: "Alice Architect",
+        is_active: true,
+        created_at: "2026-12-05T00:00:00Z",
+      },
+      organizations: [
+        {
+          id: "org-1",
+          name: "Acme Frontend",
+          slug: "acme-frontend-123",
+          role: "organization_owner",
+        },
+      ],
+    });
+    window.history.pushState({}, "", "/transformations");
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/mcp/llm-status")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ configured: false, default_model: "gpt-4o-mini" }), { status: 200 }),
+        );
+      }
+      if (url.includes("/projects")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ items: [], total: 0, limit: 50, offset: 0 }), { status: 200 }),
+        );
+      }
+      return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
+    });
+
+    render(<App />);
+
+    expect(await screen.findByText("Transformation Requests & Agent Planning")).toBeInTheDocument();
+    expect(await screen.findByText("Deterministic Planner (No LLM Key)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Agents & MCP Registry/i })).toBeInTheDocument();
+
+    vi.restoreAllMocks();
+  });
 });

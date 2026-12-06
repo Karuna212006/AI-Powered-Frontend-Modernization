@@ -38,6 +38,15 @@ class Settings(BaseSettings):
     github_api_base_url: str = "https://api.github.com"
     workspace_root: str = "./data/workspaces"
 
+    # Figma, LiteLLM & Temporal (Phase 4-5)
+    figma_api_base_url: str = "https://api.figma.com/v1"
+    litellm_api_base: str | None = None
+    litellm_api_key: str | None = None
+    default_model: str = "gpt-4o-mini"
+    token_budget_per_request: int = 120000
+    temporal_host: str | None = None
+    temporal_namespace: str = "default"
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: str | list[str]) -> list[str]:
